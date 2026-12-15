@@ -80,6 +80,38 @@
     #cockpit-overlay {
       background: radial-gradient(ellipse at center, transparent 58%, rgba(5, 8, 15, 0.55) 100%);
     }
+    /* Transparent centered tip pill */
+    .tip-glass {
+      background: rgba(10, 15, 26, 0.42);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+    }
+    /* Home Menu Cards */
+    .menu-card {
+      background: rgba(20, 30, 48, 0.78);
+      border: 1.5px solid rgba(148, 163, 184, 0.22);
+      transition: all 0.16s ease;
+    }
+    .menu-card:active {
+      transform: scale(0.98);
+    }
+    .menu-card-active-gold {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.22) 0%, rgba(30, 41, 59, 0.92) 100%);
+      border-color: #fbbf24;
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.25);
+    }
+    .menu-card-active-emerald {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.22) 0%, rgba(15, 23, 42, 0.92) 100%);
+      border-color: #34d399;
+      box-shadow: 0 0 18px rgba(16, 185, 129, 0.25);
+    }
+    .menu-card-active-rose {
+      background: linear-gradient(135deg, rgba(244, 63, 94, 0.22) 0%, rgba(15, 23, 42, 0.92) 100%);
+      border-color: #fb7185;
+      box-shadow: 0 0 18px rgba(244, 63, 94, 0.25);
+    }
     /* Scrollbar inside setup modal */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #0f172a; }
@@ -90,6 +122,187 @@
 
   <!-- ==================== FULL-BLEED 3D VIEWPORT ==================== -->
   <div id="viewport-3d" class="fixed inset-0 w-full h-full z-0"></div>
+
+  <!-- ==================== HOME MENU (LAUNCH SCREEN) ==================== -->
+  <div id="home-menu" class="fixed inset-0 z-30 bg-slate-950/90 backdrop-blur-md overflow-y-auto flex items-center justify-center p-2.5 sm:p-4">
+    <div class="w-full max-w-4xl mx-auto my-auto flex flex-col gap-2.5 sm:gap-3.5">
+
+      <!-- Menu Header -->
+      <div class="flex items-center justify-between gap-2 pb-2 border-b border-white/10">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-amber-400 via-amber-500 to-orange-600 flex items-center justify-center shadow-lg border border-amber-300/60 shrink-0">
+            <span class="text-xs sm:text-sm font-black text-slate-950 tracking-tighter">MaC</span>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-sm sm:text-lg font-black tracking-tight text-white">RTO KASHMIR S-TRACK</h1>
+              <span class="px-1.5 py-0.5 rounded bg-white/10 border border-white/15 text-[9px] font-bold text-slate-300 hidden sm:inline">Android 3D</span>
+            </div>
+            <p class="text-[10px] sm:text-xs text-slate-400">3D Reverse Simulator · MaC Developers</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <button id="btn-menu-setup" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-white/15 text-[11px] font-bold text-slate-200 transition flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+            </svg>
+            <span>Ground Setup</span>
+          </button>
+          <button id="btn-menu-mute" type="button" title="Toggle Sound" class="p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-white/15 text-slate-200 transition">
+            <svg id="menu-sound-on" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+            </svg>
+            <svg id="menu-sound-off" class="w-3.5 h-3.5 hidden text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+              <line x1="23" y1="9" x2="17" y2="15"/>
+              <line x1="17" y1="9" x2="23" y2="15"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- 1. SELECT TRACK -->
+      <div>
+        <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">Select Track</div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <button type="button" data-preset="anantnag" class="menu-track-btn menu-card menu-card-active-gold rounded-xl p-2 sm:p-2.5 text-left flex flex-col justify-between">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-xs sm:text-[13px] font-extrabold text-white">RTO Anantnag</span>
+              <span class="px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-300 text-[8px] font-extrabold uppercase">Top</span>
+            </div>
+            <div class="text-[10px] text-slate-300 mt-0.5">280.5 / 331.5 / 561 cm</div>
+          </button>
+
+          <button type="button" data-preset="kashmir" class="menu-track-btn menu-card rounded-xl p-2 sm:p-2.5 text-left flex flex-col justify-between">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-xs sm:text-[13px] font-extrabold text-white">S-Track 4.6m</span>
+              <span class="px-1.5 py-0.5 rounded bg-emerald-400/15 text-emerald-300 text-[8px] font-extrabold uppercase">Wide</span>
+            </div>
+            <div class="text-[10px] text-slate-400 mt-0.5">Kashmir Manual Cones</div>
+          </button>
+
+          <button type="button" data-preset="morth" class="menu-track-btn menu-card rounded-xl p-2 sm:p-2.5 text-left flex flex-col justify-between">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-xs sm:text-[13px] font-extrabold text-white">MoRTH 3.8m</span>
+              <span class="px-1.5 py-0.5 rounded bg-sky-400/15 text-sky-300 text-[8px] font-extrabold uppercase">ADTT</span>
+            </div>
+            <div class="text-[10px] text-slate-400 mt-0.5">Standard Automated Lane</div>
+          </button>
+
+          <button type="button" data-preset="tight" class="menu-track-btn menu-card rounded-xl p-2 sm:p-2.5 text-left flex flex-col justify-between">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-xs sm:text-[13px] font-extrabold text-white">Tight 3.5m</span>
+              <span class="px-1.5 py-0.5 rounded bg-rose-400/15 text-rose-300 text-[8px] font-extrabold uppercase">Pro</span>
+            </div>
+            <div class="text-[10px] text-slate-400 mt-0.5">Extra-Tight Practice</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- 2. SELECT VEHICLE -->
+      <div>
+        <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">Select Vehicle</div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <button type="button" data-vehicle="alto800" class="menu-vehicle-btn menu-card menu-card-active-gold rounded-xl p-2 sm:p-2.5 text-left flex flex-col justify-between">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-xs sm:text-[13px] font-extrabold text-white">Maruti Alto 800</span>
+              <span class="w-3 h-3 rounded-full bg-slate-200 border border-white/50 shrink-0"></span>
+            </div>
+            <div class="font-mono-num text-[9px] text-slate-300 mt-0.5">3.45m × 1.49m · WB 2.36m</div>
+            <div class="mt-1.5 flex items-center justify-between">
+              <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[8px] font-extrabold uppercase">Easy · Default</span>
+              <svg class="w-9 h-4 text-slate-200" viewBox="0 0 60 26" fill="currentColor">
+                <path d="M8 18 L10 11 L20 5 L40 5 L49 11 L54 13 L54 19 L49 19 A4 4 0 0 1 41 19 L21 19 A4 4 0 0 1 13 19 Z"/>
+                <circle cx="17" cy="19" r="3.5" fill="#0f172a"/><circle cx="45" cy="19" r="3.5" fill="#0f172a"/>
+              </svg>
+            </div>
+          </button>
+
+          <button type="button" data-vehicle="wagonr" class="menu-vehicle-btn menu-card rounded-xl p-2 sm:p-2.5 text-left flex flex-col justify-between">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-xs sm:text-[13px] font-extrabold text-white">Maruti WagonR</span>
+              <span class="w-3 h-3 rounded-full bg-blue-400 border border-white/50 shrink-0"></span>
+            </div>
+            <div class="font-mono-num text-[9px] text-slate-400 mt-0.5">3.65m × 1.62m · WB 2.43m</div>
+            <div class="mt-1.5 flex items-center justify-between">
+              <span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[8px] font-extrabold uppercase">Medium</span>
+              <svg class="w-9 h-4 text-blue-400" viewBox="0 0 60 26" fill="currentColor">
+                <path d="M8 19 L10 4 L40 4 L48 11 L54 13 L54 19 L49 19 A4 4 0 0 1 41 19 L21 19 A4 4 0 0 1 13 19 Z"/>
+                <circle cx="17" cy="19" r="3.5" fill="#0f172a"/><circle cx="45" cy="19" r="3.5" fill="#0f172a"/>
+              </svg>
+            </div>
+          </button>
+
+          <button type="button" data-vehicle="swift" class="menu-vehicle-btn menu-card rounded-xl p-2 sm:p-2.5 text-left flex flex-col justify-between">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-xs sm:text-[13px] font-extrabold text-white">Maruti Swift</span>
+              <span class="w-3 h-3 rounded-full bg-red-500 border border-white/50 shrink-0"></span>
+            </div>
+            <div class="font-mono-num text-[9px] text-slate-400 mt-0.5">3.84m × 1.73m · WB 2.45m</div>
+            <div class="mt-1.5 flex items-center justify-between">
+              <span class="px-1.5 py-0.5 rounded bg-orange-500/20 text-orange-300 text-[8px] font-extrabold uppercase">Hard</span>
+              <svg class="w-9 h-4 text-red-500" viewBox="0 0 60 26" fill="currentColor">
+                <path d="M7 19 L12 10 L23 5 L39 5 L49 11 L55 13 L55 19 L49 19 A4 4 0 0 1 41 19 L21 19 A4 4 0 0 1 13 19 Z"/>
+                <circle cx="17" cy="19" r="3.5" fill="#0f172a"/><circle cx="45" cy="19" r="3.5" fill="#0f172a"/>
+              </svg>
+            </div>
+          </button>
+
+          <button type="button" data-vehicle="dzire" class="menu-vehicle-btn menu-card rounded-xl p-2 sm:p-2.5 text-left flex flex-col justify-between">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-xs sm:text-[13px] font-extrabold text-white">Maruti Dzire</span>
+              <span class="w-3 h-3 rounded-full bg-white border border-slate-400 shrink-0"></span>
+            </div>
+            <div class="font-mono-num text-[9px] text-slate-400 mt-0.5">3.99m × 1.73m · WB 2.45m</div>
+            <div class="mt-1.5 flex items-center justify-between">
+              <span class="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 text-[8px] font-extrabold uppercase">Expert · Sedan</span>
+              <svg class="w-10 h-4 text-slate-100" viewBox="0 0 66 26" fill="currentColor">
+                <path d="M5 19 L6 12 L15 11 L22 5 L42 5 L52 11 L61 13 L61 19 L55 19 A4 4 0 0 1 47 19 L23 19 A4 4 0 0 1 15 19 Z"/>
+                <circle cx="19" cy="19" r="3.5" fill="#0f172a"/><circle cx="51" cy="19" r="3.5" fill="#0f172a"/>
+              </svg>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- 3. SELECT MODE -->
+      <div>
+        <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">Select Mode</div>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" data-mode="coach" class="menu-mode-btn menu-card menu-card-active-emerald rounded-xl p-2 sm:p-2.5 text-left flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs sm:text-[13px] font-extrabold text-emerald-300">PRACTICE (Coach)</div>
+              <div class="text-[10px] text-slate-300 mt-0.5">Guide line, driving tips &amp; mirror cues</div>
+            </div>
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
+          </button>
+
+          <button type="button" data-mode="exam" class="menu-mode-btn menu-card rounded-xl p-2 sm:p-2.5 text-left flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs sm:text-[13px] font-extrabold text-white">EXAM MODE</div>
+              <div class="text-[10px] text-slate-400 mt-0.5">Official RTO test · No guide line · 0 hits</div>
+            </div>
+            <span class="w-2.5 h-2.5 rounded-full bg-slate-600 shrink-0"></span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 4. START ACTIONS -->
+      <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+        <button id="btn-start-driving" type="button" class="px-6 sm:px-8 py-2.5 rounded-xl bg-gradient-to-b from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 active:scale-95 text-slate-950 text-xs sm:text-sm font-black uppercase tracking-wider shadow-[0_0_24px_rgba(245,158,11,0.45)] transition">
+          Start Driving →
+        </button>
+        <button id="btn-menu-demo" type="button" class="px-4 py-2.5 rounded-xl bg-violet-600/90 hover:bg-violet-500 border border-violet-400/50 active:scale-95 text-white text-xs font-extrabold transition">
+          ▶ Watch Perfect Demo
+        </button>
+        <button id="btn-menu-reverse-bay" type="button" class="px-3.5 py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-amber-400/40 active:scale-95 text-amber-200 text-xs font-bold transition">
+          Start in Reverse Bay
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- DRIVER POV: NATURAL MARUTI SUZUKI ALTO 800 COCKPIT DASHBOARD + A-PILLARS + LIVE 3D IRVM -->
   <div id="cockpit-overlay" class="hidden fixed inset-0 z-[8] pointer-events-none overflow-hidden">
@@ -237,82 +450,79 @@
     </div>
   </div>
 
-  <!-- ==================== DR. DRIVING INSPIRED TOP HUD BAR ==================== -->
-  <header class="fixed top-0 left-0 right-0 z-20 pointer-events-none p-2 sm:p-3">
-    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+  <!-- ==================== UNCROWDED SINGLE-ROW DRIVING HUD ==================== -->
+  <div id="driving-hud" class="hidden">
+    <header class="fixed top-0 left-0 right-0 z-20 pointer-events-none px-2 py-1.5 sm:px-3 sm:py-2">
+      <div class="w-full flex flex-nowrap items-center justify-between gap-1.5">
 
-      <!-- Left: Dr. Driving Style Track Selector Pill -->
-      <div class="pointer-events-auto dr-panel flex flex-wrap items-center gap-1 rounded-xl px-2 py-1.5">
-        <span class="text-[11px] font-black uppercase tracking-wider text-amber-400 px-1.5 hidden sm:inline">DR·RTO</span>
-        <button type="button" data-preset="anantnag" class="preset-btn px-2 py-1 rounded-lg text-[11px] font-bold border transition bg-amber-500 text-slate-950 border-amber-300">
-          RTO Anantnag
-        </button>
-        <button type="button" data-preset="kashmir" class="preset-btn px-2 py-1 rounded-lg text-[11px] font-bold border transition bg-slate-900/80 text-slate-300 border-white/10 hover:text-white">
-          S-Track 4.6m
-        </button>
-        <button type="button" data-preset="morth" class="preset-btn px-2 py-1 rounded-lg text-[11px] font-bold border transition bg-slate-900/80 text-slate-300 border-white/10 hover:text-white">
-          MoRTH 3.8m
-        </button>
-        <button type="button" data-preset="tight" class="preset-btn px-2 py-1 rounded-lg text-[11px] font-bold border transition bg-slate-900/80 text-slate-300 border-white/10 hover:text-white">
-          Tight 3.5m
-        </button>
-      </div>
-
-      <!-- Center: Dr. Driving Digital Speedometer + Time + Hits Cluster -->
-      <div class="pointer-events-auto dr-panel flex items-center gap-3 rounded-xl px-3 py-1.5">
-        <div class="flex items-baseline gap-1">
-          <span id="hud-speed" class="font-mono-num text-sm sm:text-base font-extrabold text-amber-400">0.0</span>
-          <span class="text-[9px] font-bold uppercase text-slate-400">km/h</span>
-        </div>
-        <div class="w-px h-4 bg-white/15"></div>
-        <div class="flex items-center gap-1">
-          <span class="text-[9px] uppercase text-slate-400 font-bold">Time</span>
-          <span id="hud-timer" class="font-mono-num text-xs font-bold text-white">00:00.0</span>
-        </div>
-        <div class="w-px h-4 bg-white/15"></div>
-        <div class="flex items-center gap-1">
-          <span class="text-[9px] uppercase text-slate-400 font-bold">Hits</span>
-          <span id="hud-hits" class="font-mono-num text-xs font-extrabold text-emerald-400">0</span>
-        </div>
-      </div>
-
-      <!-- Right: Prominent POV Switcher + Coach + Reverse + Setup + Reset + Mute -->
-      <div class="pointer-events-auto flex flex-wrap items-center gap-1.5">
-        <!-- Prominent Dr. Driving POV Camera Button -->
-        <button id="btn-camera" type="button" title="Switch Camera POV (Key: V)" class="dr-pov-btn px-3 py-1.5 rounded-xl text-xs font-extrabold text-white transition flex items-center gap-1.5 cursor-pointer">
-          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
-            <circle cx="12" cy="13" r="4"/>
-          </svg>
-          <span>POV: <span id="camera-label">Driver</span></span>
-        </button>
-
-        <div class="dr-panel flex items-center gap-1 rounded-xl px-1.5 py-1">
-          <button id="btn-coach-toggle" type="button" class="px-2 py-1 rounded-lg border text-[11px] font-bold transition bg-emerald-500/20 border-emerald-400/50 text-emerald-200 flex items-center gap-1">
-            <span id="coach-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-            <span id="coach-label">Coach</span>
-          </button>
-
-          <button id="btn-watch-demo" type="button" title="Watch Perfect Pass AI Demo with Live Tips" class="px-2 py-1 rounded-lg bg-violet-500/25 hover:bg-violet-500/40 border border-violet-400/60 text-[11px] font-bold text-violet-200 transition flex items-center gap-1">
-            <span id="demo-btn-label">Watch Demo</span>
-          </button>
-
-          <button id="btn-jump-reverse" type="button" title="Jump to Reverse Bay" class="px-2 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-[11px] font-bold text-amber-200 transition">
-            Reverse Bay
-          </button>
-
-          <button id="btn-open-setup" type="button" class="px-2 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-white/15 text-[11px] font-bold text-slate-200 transition">
-            Setup
-          </button>
-
-          <button id="btn-reset" type="button" title="Reset Car" class="p-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-white/15 text-white transition active:scale-95">
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
-              <path d="M3 3v5h5"/>
+        <!-- Left: Menu + POV + Demo + Reset (Compact Single Row) -->
+        <div class="pointer-events-auto flex items-center gap-1.5 shrink-0">
+          <button id="btn-open-menu" type="button" class="dr-panel px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold text-white hover:bg-slate-800 active:scale-95 transition flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+              <polyline points="9 22 9 12 15 12 15 22"/>
             </svg>
+            <span>Menu</span>
           </button>
 
-          <button id="btn-mute" type="button" title="Toggle Sound" class="p-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-white/15 text-slate-200 transition">
+          <button id="btn-camera" type="button" title="Switch Camera POV" class="dr-pov-btn px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold text-white transition flex items-center gap-1 cursor-pointer">
+            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+              <circle cx="12" cy="13" r="4"/>
+            </svg>
+            <span id="camera-label">Driver</span>
+          </button>
+
+          <div class="dr-panel flex items-center gap-1 rounded-xl px-1 py-0.5">
+            <button id="btn-watch-demo" type="button" class="px-2 py-1 rounded-lg bg-violet-500/25 hover:bg-violet-500/40 border border-violet-400/50 text-[10px] font-bold text-violet-200 transition">
+              <span id="demo-btn-label">Demo</span>
+            </button>
+            <button id="btn-jump-reverse" type="button" title="Jump to Reverse Bay" class="px-2 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-[10px] font-bold text-amber-200 transition">
+              Rev Bay
+            </button>
+            <button id="btn-reset" type="button" title="Reset Car" class="p-1 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-white transition active:scale-95">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                <path d="M3 3v5h5"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Center Subtle Session Tag -->
+        <div id="hud-session-pill" class="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-950/55 border border-white/10 text-[10px] font-bold text-slate-300">
+          <span id="hud-mode-tag" class="text-emerald-300">Practice</span>
+          <span class="text-slate-600">·</span>
+          <span id="hud-car-tag">Alto 800</span>
+          <span class="text-slate-600">·</span>
+          <span id="hud-track-tag">RTO Anantnag</span>
+        </div>
+
+        <!-- Right: Compact Speed + Time + Hits + Progress % + Sound -->
+        <div class="pointer-events-auto flex items-center gap-1.5 shrink-0">
+          <div class="dr-panel flex items-center gap-2 sm:gap-2.5 rounded-xl px-2.5 py-1.5">
+            <div class="flex items-baseline gap-0.5">
+              <span id="hud-speed" class="font-mono-num text-xs sm:text-sm font-extrabold text-amber-400">0.0</span>
+              <span class="text-[8px] font-bold uppercase text-slate-400">km/h</span>
+            </div>
+            <div class="w-px h-3.5 bg-white/15"></div>
+            <div class="flex items-center gap-1">
+              <span class="text-[8px] uppercase text-slate-400 font-bold hidden sm:inline">Time</span>
+              <span id="hud-timer" class="font-mono-num text-[11px] font-bold text-white">00:00.0</span>
+            </div>
+            <div class="w-px h-3.5 bg-white/15"></div>
+            <div class="flex items-center gap-1">
+              <span class="text-[8px] uppercase text-slate-400 font-bold">Hits</span>
+              <span id="hud-hits" class="font-mono-num text-[11px] font-extrabold text-emerald-400">0</span>
+            </div>
+            <div class="w-px h-3.5 bg-white/15"></div>
+            <div class="flex items-center gap-1">
+              <span class="text-[8px] uppercase text-slate-400 font-bold hidden sm:inline">Prog</span>
+              <span id="hud-progress" class="font-mono-num text-[11px] font-extrabold text-sky-400">0%</span>
+            </div>
+          </div>
+
+          <button id="btn-mute" type="button" title="Toggle Sound" class="dr-panel p-1.5 rounded-xl text-slate-200 hover:text-white transition">
             <svg id="icon-sound-on" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
               <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
@@ -325,170 +535,146 @@
           </button>
         </div>
       </div>
-    </div>
 
-    <!-- Coach Live Prompt Pill -->
-    <div class="max-w-xl mx-auto mt-1.5 flex justify-center">
-      <div id="coach-banner" class="pointer-events-auto inline-flex items-center gap-2 bg-slate-950/80 backdrop-blur-md border border-sky-400/40 rounded-full px-3.5 py-1 shadow-lg">
-        <span id="coach-badge" class="px-1.5 py-0.5 rounded-full bg-sky-500/25 text-sky-300 text-[10px] font-extrabold uppercase tracking-wider shrink-0">Coach</span>
-        <p id="coach-prompt-text" class="text-[11px] sm:text-xs font-semibold text-white truncate">
-          Stage 1/2 (Drive D): Enter 280.5 cm Start Gate — prepare for 90° Right bend.
-        </p>
+      <!-- SMALL, SEMI-TRANSPARENT, CENTERED TIP PILL (NEVER OVERLAPS MIRRORS) -->
+      <div class="mt-1.5 flex justify-center pointer-events-none">
+        <div id="coach-banner" class="tip-glass inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 max-w-[48vw] sm:max-w-[390px]">
+          <span id="coach-badge" class="px-1.5 py-0.5 rounded-full bg-sky-500/30 text-sky-200 text-[9px] font-extrabold uppercase tracking-wider shrink-0">Tip</span>
+          <p id="coach-prompt-text" class="text-[10px] sm:text-[11px] font-semibold text-white/95 truncate">
+            Enter Start Gate straight — prepare for 90° Right bend.
+          </p>
+        </div>
+
+        <div id="demo-tip-card" class="hidden pointer-events-auto tip-glass rounded-2xl px-2.5 py-1 max-w-[50vw] sm:max-w-[400px] text-center">
+          <div class="flex items-center justify-center gap-1.5">
+            <span class="px-1.5 py-0.5 rounded-full bg-violet-500/80 text-white text-[8px] font-extrabold uppercase shrink-0">Demo</span>
+            <span id="demo-tip-title" class="text-[10px] sm:text-[11px] font-extrabold text-amber-300 truncate">Tip 1: Half-Clutch Creep</span>
+            <button id="btn-stop-demo" type="button" class="px-1.5 py-0.5 rounded-full bg-rose-500/50 hover:bg-rose-500/75 text-[9px] font-bold text-white shrink-0 transition">
+              Stop
+            </button>
+          </div>
+          <p id="demo-tip-body" class="text-[9px] sm:text-[10px] text-slate-100/90 leading-snug mt-0.5">
+            Stay calm at ~4 km/h and hug the inner curve slightly.
+          </p>
+        </div>
+      </div>
+    </header>
+
+    <!-- ==================== COMPACT ORVM SIDE MIRRORS (ZERO OVERLAP) ==================== -->
+    <div id="orvm-left-box" class="orvm-neutral fixed top-12 left-2 sm:left-3 z-10 w-[106px] sm:w-[134px] rounded-xl rounded-tr-sm bg-slate-950/75 backdrop-blur-md border-2 p-1 pointer-events-none transition-colors shadow-lg">
+      <div class="flex items-center justify-between px-0.5 mb-0.5">
+        <span class="text-[8px] font-bold uppercase tracking-wider text-slate-200">L · ORVM</span>
+        <span id="orvm-left-status" class="text-[8px] font-extrabold px-1 py-0.5 rounded bg-emerald-500/20 text-emerald-300">SAFE</span>
+      </div>
+      <canvas id="orvm-left-canvas" width="220" height="116" class="w-full h-[46px] sm:h-[58px] rounded bg-slate-900 block"></canvas>
+      <div class="flex items-center justify-between px-0.5 mt-0.5">
+        <span class="text-[8px] text-slate-400">Gap</span>
+        <span id="orvm-left-gap" class="font-mono-num text-[9px] font-bold text-emerald-400">-- m</span>
       </div>
     </div>
 
-    <!-- PERFECT PASS DEMO: ON-SCREEN TIPS & TRICKS CARD -->
-    <div id="demo-tip-card" class="hidden max-w-lg mx-auto mt-2 pointer-events-auto dr-panel rounded-2xl px-3.5 py-2.5 border-violet-400/60 shadow-2xl">
-      <div class="flex items-center justify-between gap-2 mb-1">
-        <div class="flex items-center gap-2">
-          <span class="px-2 py-0.5 rounded-full bg-violet-500 text-white text-[9px] font-extrabold uppercase tracking-wider">Perfect Demo</span>
-          <span id="demo-tip-title" class="text-xs sm:text-sm font-extrabold text-amber-300">Tip 1: Half-Clutch Creep</span>
-        </div>
-        <button id="btn-stop-demo" type="button" class="px-2 py-0.5 rounded-lg bg-rose-500/25 hover:bg-rose-500/40 border border-rose-400/50 text-[10px] font-bold text-rose-200 transition">
-          Try Yourself
+    <div id="orvm-right-box" class="orvm-neutral fixed top-12 right-2 sm:right-3 z-10 w-[106px] sm:w-[134px] rounded-xl rounded-tl-sm bg-slate-950/75 backdrop-blur-md border-2 p-1 pointer-events-none transition-colors shadow-lg">
+      <div class="flex items-center justify-between px-0.5 mb-0.5">
+        <span id="orvm-right-status" class="text-[8px] font-extrabold px-1 py-0.5 rounded bg-emerald-500/20 text-emerald-300">SAFE</span>
+        <span class="text-[8px] font-bold uppercase tracking-wider text-slate-200">R · ORVM</span>
+      </div>
+      <canvas id="orvm-right-canvas" width="220" height="116" class="w-full h-[46px] sm:h-[58px] rounded bg-slate-900 block"></canvas>
+      <div class="flex items-center justify-between px-0.5 mt-0.5">
+        <span class="text-[8px] text-slate-400">Gap</span>
+        <span id="orvm-right-gap" class="font-mono-num text-[9px] font-bold text-emerald-400">-- m</span>
+      </div>
+    </div>
+
+    <!-- ==================== ANDROID-FIRST TOUCH COCKPIT CONTROLS ==================== -->
+
+    <!-- BOTTOM-LEFT: ROTARY STEERING WHEEL -->
+    <div class="fixed bottom-2.5 left-2.5 sm:bottom-4 sm:left-5 z-20 flex flex-col items-center gap-1">
+      <div class="dr-panel flex items-center gap-1 rounded-full px-2 py-0.5">
+        <span id="steer-angle-readout" class="font-mono-num text-[10px] font-bold text-amber-300 min-w-[58px] text-center">0° CTR</span>
+        <button id="btn-center-wheel" type="button" class="px-1.5 py-0.5 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 text-[9px] font-bold text-white transition">
+          Center
         </button>
       </div>
-      <p id="demo-tip-body" class="text-[11px] sm:text-xs text-slate-200 leading-relaxed">
-        Watch how the Alto 800 stays calm at ~4 km/h and hugs the inner curve slightly so the outer front bumper clears every pole cleanly.
-      </p>
-    </div>
-  </header>
 
-  <!-- ==================== SIMULATED ORVM SIDE MIRRORS (TOP CORNERS BELOW BAR) ==================== -->
-  <!-- Left ORVM -->
-  <div id="orvm-left-box" class="orvm-neutral fixed top-16 sm:top-[68px] left-2.5 sm:left-4 z-10 w-[124px] sm:w-[152px] rounded-2xl rounded-tr-md bg-slate-950/80 backdrop-blur-md border-2 p-1.5 pointer-events-none transition-colors shadow-xl">
-    <div class="flex items-center justify-between px-1 mb-1">
-      <span class="text-[9px] font-bold uppercase tracking-wider text-slate-200">L · ORVM</span>
-      <span id="orvm-left-status" class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">SAFE</span>
+      <div id="steering-wheel-area" class="touch-none-control relative w-28 h-28 sm:w-36 sm:h-36 rounded-full flex items-center justify-center cursor-grab active:cursor-grabbing">
+        <svg id="steering-wheel-svg" class="w-full h-full drop-shadow-[0_10px_20px_rgba(0,0,0,0.75)]" viewBox="0 0 220 220">
+          <defs>
+            <radialGradient id="drWheelRim" cx="50%" cy="50%" r="50%">
+              <stop offset="74%" stop-color="#181c24"/>
+              <stop offset="86%" stop-color="#3a414d"/>
+              <stop offset="94%" stop-color="#222730"/>
+              <stop offset="100%" stop-color="#0f1218"/>
+            </radialGradient>
+            <linearGradient id="altoWheelSilver" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#f1f5f9"/>
+              <stop offset="50%" stop-color="#cbd5e1"/>
+              <stop offset="100%" stop-color="#94a3b8"/>
+            </linearGradient>
+          </defs>
+          <circle cx="110" cy="110" r="93" fill="none" stroke="url(#drWheelRim)" stroke-width="22" />
+          <path d="M 105 17 A 93 93 0 0 1 115 17" fill="none" stroke="#94a3b8" stroke-width="16" opacity="0.55" />
+          <path d="M 24 94 L 78 96 L 84 126 L 26 118 Z" fill="#262c36" />
+          <path d="M 196 94 L 142 96 L 136 126 L 194 118 Z" fill="#262c36" />
+          <path d="M 94 152 L 126 152 L 122 194 L 98 194 Z" fill="#262c36" />
+          <path d="M 52 104 Q 72 152 110 156 Q 148 152 168 104 L 154 100 Q 138 140 110 144 Q 82 140 66 100 Z" fill="url(#altoWheelSilver)" stroke="#64748b" stroke-width="1.5" />
+          <rect x="97" y="158" width="26" height="16" rx="3" fill="url(#altoWheelSilver)" />
+          <path d="M 64 96 Q 110 74 156 96 Q 144 142 110 145 Q 76 142 64 96 Z" fill="#232933" stroke="#475569" stroke-width="2" />
+          <path d="M 119 99 L 102 106 L 118 115 L 101 123" fill="none" stroke="#f8fafc" stroke-width="5.5" stroke-linecap="square" stroke-linejoin="miter" />
+        </svg>
+      </div>
     </div>
-    <canvas id="orvm-left-canvas" width="220" height="116" class="w-full h-[56px] sm:h-[68px] rounded-lg bg-slate-900 block"></canvas>
-    <div class="flex items-center justify-between px-1 mt-1">
-      <span class="text-[9px] text-slate-400">Gap</span>
-      <span id="orvm-left-gap" class="font-mono-num text-[10px] font-bold text-emerald-400">-- m</span>
-    </div>
-  </div>
 
-  <!-- Right ORVM -->
-  <div id="orvm-right-box" class="orvm-neutral fixed top-16 sm:top-[68px] right-2.5 sm:right-4 z-10 w-[124px] sm:w-[152px] rounded-2xl rounded-tl-md bg-slate-950/80 backdrop-blur-md border-2 p-1.5 pointer-events-none transition-colors shadow-xl">
-    <div class="flex items-center justify-between px-1 mb-1">
-      <span id="orvm-right-status" class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">SAFE</span>
-      <span class="text-[9px] font-bold uppercase tracking-wider text-slate-200">R · ORVM</span>
+    <!-- RIGHT-MIDDLE: COMPACT GEAR SHIFTER (BELOW RIGHT ORVM, ABOVE PEDALS) -->
+    <div class="fixed right-2.5 sm:right-4 top-[140px] sm:top-[158px] z-20 flex flex-col items-center gap-0.5">
+      <button id="btn-gear-shifter" type="button" title="Switch Gear (D / R)" class="touch-none-control dr-panel relative w-11 h-[84px] sm:w-12 sm:h-[92px] rounded-xl flex flex-col items-center justify-between py-1.5 cursor-pointer">
+        <div class="absolute top-3 bottom-3 left-1/2 -translate-x-1/2 w-2 rounded-full bg-black border border-slate-600 shadow-inner"></div>
+        <span class="relative z-10 text-[10px] font-black text-emerald-400">D</span>
+        <span class="relative z-10 text-[8px] font-bold text-slate-600">N</span>
+        <span class="relative z-10 text-[10px] font-black text-rose-400">R</span>
+        <div id="gear-knob" class="gear-knob absolute left-1/2 -translate-x-1/2 top-1.5 w-9 h-8 sm:w-10 sm:h-9 rounded-lg bg-gradient-to-b from-slate-200 via-slate-400 to-slate-600 border-2 border-white shadow-xl flex items-center justify-center" style="transform: translate(-50%, 40px);">
+          <span id="gear-knob-text" class="text-sm font-black text-slate-950">R</span>
+        </div>
+      </button>
+      <span id="gear-caption" class="text-[8px] font-extrabold uppercase tracking-wider bg-slate-950/80 text-rose-400 px-1.5 py-0.5 rounded-full border border-white/15">Rev</span>
     </div>
-    <canvas id="orvm-right-canvas" width="220" height="116" class="w-full h-[56px] sm:h-[68px] rounded-lg bg-slate-900 block"></canvas>
-    <div class="flex items-center justify-between px-1 mt-1">
-      <span class="text-[9px] text-slate-400">Gap</span>
-      <span id="orvm-right-gap" class="font-mono-num text-[10px] font-bold text-emerald-400">-- m</span>
-    </div>
-  </div>
 
-  <!-- ==================== DR. DRIVING INSPIRED COCKPIT CONTROLS ==================== -->
+    <!-- BOTTOM-RIGHT: SMALLER BRAKE & ACCELERATOR (CREEP) PEDALS -->
+    <div class="fixed bottom-2.5 right-2.5 sm:bottom-4 sm:right-4 z-20 flex items-end gap-2.5 sm:gap-3">
+      <button id="btn-brake" type="button" aria-label="Brake Pedal" class="touch-none-control pedal-metal flex flex-col items-center gap-0.5 bg-transparent border-0 p-0 cursor-pointer">
+        <svg class="w-14 h-11 sm:w-16 sm:h-12" viewBox="0 0 110 86">
+          <defs>
+            <linearGradient id="drBrakePad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#334155"/>
+              <stop offset="100%" stop-color="#0f172a"/>
+            </linearGradient>
+          </defs>
+          <rect x="4" y="6" width="102" height="74" rx="12" fill="url(#drBrakePad)" stroke="#ef4444" stroke-width="3.5" />
+          <g fill="#64748b">
+            <rect x="16" y="18" width="78" height="7" rx="3.5" />
+            <rect x="16" y="32" width="78" height="7" rx="3.5" />
+            <rect x="16" y="46" width="78" height="7" rx="3.5" />
+            <rect x="16" y="60" width="78" height="7" rx="3.5" />
+          </g>
+        </svg>
+        <span class="text-[9px] font-extrabold uppercase tracking-wider bg-slate-950/85 text-rose-400 px-2 py-0.5 rounded-full border border-rose-500/40">Brake</span>
+      </button>
 
-  <!-- BOTTOM-LEFT: DR. DRIVING SPORT MATTE-BLACK ROTARY STEERING WHEEL -->
-  <div class="fixed bottom-3 left-3 sm:bottom-5 sm:left-6 z-20 flex flex-col items-center gap-1.5">
-    <div class="dr-panel flex items-center gap-1.5 rounded-full px-2.5 py-1">
-      <span id="steer-angle-readout" class="font-mono-num text-[11px] font-bold text-amber-300 min-w-[68px] text-center">0° CENTER</span>
-      <button id="btn-center-wheel" type="button" class="px-2 py-0.5 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 text-[10px] font-bold text-white transition">
-        Center
+      <button id="btn-creep" type="button" aria-label="Creep Clutch Pedal" class="touch-none-control pedal-metal flex flex-col items-center gap-0.5 bg-transparent border-0 p-0 cursor-pointer">
+        <svg class="w-11 h-[74px] sm:w-12 sm:h-[84px]" viewBox="0 0 80 150">
+          <rect x="6" y="6" width="68" height="138" rx="12" fill="url(#drBrakePad)" stroke="#10b981" stroke-width="3.5" />
+          <g fill="#94a3b8">
+            <rect x="18" y="20" width="44" height="7" rx="3.5" />
+            <rect x="18" y="36" width="44" height="7" rx="3.5" />
+            <rect x="18" y="52" width="44" height="7" rx="3.5" />
+            <rect x="18" y="68" width="44" height="7" rx="3.5" />
+            <rect x="18" y="84" width="44" height="7" rx="3.5" />
+            <rect x="18" y="100" width="44" height="7" rx="3.5" />
+            <rect x="18" y="116" width="44" height="7" rx="3.5" />
+          </g>
+        </svg>
+        <span id="creep-label" class="text-[9px] font-extrabold uppercase tracking-wider bg-slate-950/85 text-emerald-400 px-2 py-0.5 rounded-full border border-emerald-500/40">Creep (D)</span>
       </button>
     </div>
-
-    <div id="steering-wheel-area" class="touch-none-control relative w-36 h-36 sm:w-44 sm:h-44 rounded-full flex items-center justify-center cursor-grab active:cursor-grabbing">
-      <svg id="steering-wheel-svg" class="w-full h-full drop-shadow-[0_12px_24px_rgba(0,0,0,0.75)]" viewBox="0 0 220 220">
-        <defs>
-          <radialGradient id="drWheelRim" cx="50%" cy="50%" r="50%">
-            <stop offset="74%" stop-color="#181c24"/>
-            <stop offset="86%" stop-color="#3a414d"/>
-            <stop offset="94%" stop-color="#222730"/>
-            <stop offset="100%" stop-color="#0f1218"/>
-          </radialGradient>
-          <linearGradient id="altoWheelSilver" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="#f1f5f9"/>
-            <stop offset="50%" stop-color="#cbd5e1"/>
-            <stop offset="100%" stop-color="#94a3b8"/>
-          </linearGradient>
-        </defs>
-        <circle cx="110" cy="110" r="93" fill="none" stroke="url(#drWheelRim)" stroke-width="22" />
-        <path d="M 105 17 A 93 93 0 0 1 115 17" fill="none" stroke="#94a3b8" stroke-width="16" opacity="0.55" />
-        <path d="M 24 94 L 78 96 L 84 126 L 26 118 Z" fill="#262c36" />
-        <path d="M 196 94 L 142 96 L 136 126 L 194 118 Z" fill="#262c36" />
-        <path d="M 94 152 L 126 152 L 122 194 L 98 194 Z" fill="#262c36" />
-        <path d="M 52 104 Q 72 152 110 156 Q 148 152 168 104 L 154 100 Q 138 140 110 144 Q 82 140 66 100 Z" fill="url(#altoWheelSilver)" stroke="#64748b" stroke-width="1.5" />
-        <rect x="97" y="158" width="26" height="16" rx="3" fill="url(#altoWheelSilver)" />
-        <path d="M 64 96 Q 110 74 156 96 Q 144 142 110 145 Q 76 142 64 96 Z" fill="#232933" stroke="#475569" stroke-width="2" />
-        <path d="M 119 99 L 102 106 L 118 115 L 101 123" fill="none" stroke="#f8fafc" stroke-width="5.5" stroke-linecap="square" stroke-linejoin="miter" />
-      </svg>
-    </div>
-  </div>
-
-  <!-- RIGHT-MIDDLE: DR. DRIVING AUTOMATIC CHROME-GATE GEAR SHIFTER (D / R) -->
-  <div class="fixed right-3 sm:right-6 top-1/2 -translate-y-1/2 z-20 flex flex-col items-center gap-1">
-    <button id="btn-gear-shifter" type="button" title="Switch Gear (D / R)" class="touch-none-control dr-panel relative w-14 h-32 sm:w-16 sm:h-36 rounded-2xl flex flex-col items-center justify-between py-2.5 cursor-pointer">
-      <!-- Chrome Shifter Slot -->
-      <div class="absolute top-4 bottom-4 left-1/2 -translate-x-1/2 w-3 rounded-full bg-black border border-slate-600 shadow-inner"></div>
-      <span class="relative z-10 text-[11px] font-black text-emerald-400">D</span>
-      <span class="relative z-10 text-[9px] font-bold text-slate-600">N</span>
-      <span class="relative z-10 text-[11px] font-black text-rose-400">R</span>
-      <!-- Sliding T-Handle Knob -->
-      <div id="gear-knob" class="gear-knob absolute left-1/2 -translate-x-1/2 top-2 w-12 h-11 sm:w-14 sm:h-12 rounded-xl bg-gradient-to-b from-slate-200 via-slate-400 to-slate-600 border-2 border-white shadow-2xl flex items-center justify-center" style="transform: translate(-50%, 66px);">
-        <span id="gear-knob-text" class="text-base sm:text-lg font-black text-slate-950">R</span>
-      </div>
-    </button>
-    <span id="gear-caption" class="text-[10px] font-extrabold uppercase tracking-wider bg-slate-950/85 text-rose-400 px-2 py-0.5 rounded-full border border-white/15">Reverse</span>
-  </div>
-
-  <!-- BOTTOM-RIGHT: DR. DRIVING DARK-RUBBER & CHROME BRAKE / ACCEL-CREEP PEDALS -->
-  <div class="fixed bottom-3 right-3 sm:bottom-5 sm:right-6 z-20 flex items-end gap-3 sm:gap-4">
-    <!-- Brake Pedal (Dr. Driving Wide Rubber Pad) -->
-    <button id="btn-brake" type="button" aria-label="Brake Pedal" class="touch-none-control pedal-metal flex flex-col items-center gap-1 bg-transparent border-0 p-0 cursor-pointer">
-      <svg class="w-20 h-16 sm:w-24 sm:h-20" viewBox="0 0 110 86">
-        <defs>
-          <linearGradient id="drBrakePad" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stop-color="#334155"/>
-            <stop offset="100%" stop-color="#0f172a"/>
-          </linearGradient>
-        </defs>
-        <rect x="4" y="6" width="102" height="74" rx="12" fill="url(#drBrakePad)" stroke="#ef4444" stroke-width="3" />
-        <g fill="#64748b">
-          <rect x="16" y="18" width="78" height="7" rx="3.5" />
-          <rect x="16" y="32" width="78" height="7" rx="3.5" />
-          <rect x="16" y="46" width="78" height="7" rx="3.5" />
-          <rect x="16" y="60" width="78" height="7" rx="3.5" />
-        </g>
-      </svg>
-      <span class="text-[10px] font-extrabold uppercase tracking-wider bg-slate-950/85 text-rose-400 px-2.5 py-0.5 rounded-full border border-rose-500/40">Brake</span>
-    </button>
-
-    <!-- Gas / Creep Pedal (Dr. Driving Tall Rubber-Ribbed Pad) -->
-    <button id="btn-creep" type="button" aria-label="Creep Clutch Pedal" class="touch-none-control pedal-metal flex flex-col items-center gap-1 bg-transparent border-0 p-0 cursor-pointer">
-      <svg class="w-16 h-28 sm:w-20 sm:h-36" viewBox="0 0 80 150">
-        <rect x="6" y="6" width="68" height="138" rx="12" fill="url(#drBrakePad)" stroke="#10b981" stroke-width="3" />
-        <g fill="#94a3b8">
-          <rect x="18" y="20" width="44" height="7" rx="3.5" />
-          <rect x="18" y="36" width="44" height="7" rx="3.5" />
-          <rect x="18" y="52" width="44" height="7" rx="3.5" />
-          <rect x="18" y="68" width="44" height="7" rx="3.5" />
-          <rect x="18" y="84" width="44" height="7" rx="3.5" />
-          <rect x="18" y="100" width="44" height="7" rx="3.5" />
-          <rect x="18" y="116" width="44" height="7" rx="3.5" />
-        </g>
-      </svg>
-      <span id="creep-label" class="text-[10px] font-extrabold uppercase tracking-wider bg-slate-950/85 text-emerald-400 px-2.5 py-0.5 rounded-full border border-emerald-500/40">Creep (D)</span>
-    </button>
-  </div>
-
-  <!-- BOTTOM-CENTER: SUBTLE KEYBOARD & PROGRESS PILL (DESKTOP ONLY) -->
-  <div class="fixed bottom-3 left-1/2 -translate-x-1/2 z-10 hidden md:flex items-center gap-3 bg-slate-950/70 backdrop-blur-md border border-white/10 rounded-full px-3.5 py-1 text-[11px] text-slate-300 pointer-events-none">
-    <span><strong class="text-white">A/D</strong> or <strong class="text-white">←/→</strong> Steer</span>
-    <span class="text-slate-600">·</span>
-    <span><strong class="text-white">↑/↓</strong> Fwd/Rev</span>
-    <span class="text-slate-600">·</span>
-    <span><strong class="text-white">Space</strong> Brake</span>
-    <span class="text-slate-600">·</span>
-    <span><strong class="text-white">C</strong> Center</span>
-    <span class="text-slate-600">·</span>
-    <span><strong class="text-white">V</strong> POV</span>
-    <span class="text-slate-600">·</span>
-    <span>Progress <strong id="hud-progress" class="font-mono-num text-sky-400">0%</strong></span>
   </div>
 
   <!-- ==================== PRACTICE GROUND SETUP MODAL ==================== -->
@@ -612,7 +798,10 @@
             Retry Run
           </button>
           <button id="btn-modal-continue" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-sm font-semibold transition">
-            Keep Practicing
+            Keep Going
+          </button>
+          <button id="btn-modal-menu" type="button" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/15 text-slate-200 text-sm font-bold transition">
+            Menu
           </button>
         </div>
       </div>
@@ -626,21 +815,98 @@
       // =========================================================================
       // 1. REAL-WORLD CONSTANTS & TRACK PRESETS (METERS)
       // =========================================================================
-      // Exact Maruti Suzuki Alto 800 Dimensions (3,445 mm x 1,490 mm, Wheelbase 2,360 mm)
-      const VEHICLE = {
-        name: 'Suzuki Alto 800',
-        length: 3.445,
-        width: 1.49,
-        wheelbase: 2.36,
-        rearOverhang: 0.505,
-        frontOverhang: 0.58, // 0.505 + 2.360 + 0.580 = 3.445m
-        maxSteerDeg: 35,
-        maxSteerRad: (35 * Math.PI) / 180,
-        maxCreepSpeed: 1.2, // m/s (~4.3 km/h half-clutch creep)
-        accel: 1.8,
-        coastDecel: 2.4,
-        brakeDecel: 5.8
+      // Calibrated Indian RTO Test Vehicles (Real-World Dimensions in Meters)
+      const VEHICLES = {
+        alto800: {
+          id: 'alto800',
+          name: 'Maruti Alto 800',
+          shortName: 'Alto 800',
+          badge: 'ALTO 800',
+          plate: 'JK03 H 0800',
+          length: 3.445,
+          width: 1.49,
+          wheelbase: 2.36,
+          rearOverhang: 0.505,
+          frontOverhang: 0.58,
+          maxSteerDeg: 35,
+          maxSteerRad: (35 * Math.PI) / 180,
+          maxCreepSpeed: 1.2,
+          accel: 1.8,
+          coastDecel: 2.4,
+          brakeDecel: 5.8,
+          colorHex: 0xdde4ec,
+          cssColor: '#dde4ec',
+          roofHeight: 1.48,
+          bodyType: 'hatch'
+        },
+        wagonr: {
+          id: 'wagonr',
+          name: 'Maruti WagonR',
+          shortName: 'WagonR',
+          badge: 'WAGON R',
+          plate: 'JK03 W 1044',
+          length: 3.655,
+          width: 1.62,
+          wheelbase: 2.435,
+          rearOverhang: 0.55,
+          frontOverhang: 0.67,
+          maxSteerDeg: 34,
+          maxSteerRad: (34 * Math.PI) / 180,
+          maxCreepSpeed: 1.2,
+          accel: 1.75,
+          coastDecel: 2.4,
+          brakeDecel: 5.8,
+          colorHex: 0x4f83cc,
+          cssColor: '#4f83cc',
+          roofHeight: 1.66,
+          bodyType: 'tallboy'
+        },
+        swift: {
+          id: 'swift',
+          name: 'Maruti Swift',
+          shortName: 'Swift',
+          badge: 'SWIFT',
+          plate: 'JK03 S 2026',
+          length: 3.845,
+          width: 1.735,
+          wheelbase: 2.45,
+          rearOverhang: 0.645,
+          frontOverhang: 0.75,
+          maxSteerDeg: 34,
+          maxSteerRad: (34 * Math.PI) / 180,
+          maxCreepSpeed: 1.22,
+          accel: 1.85,
+          coastDecel: 2.4,
+          brakeDecel: 6.0,
+          colorHex: 0xdc2626,
+          cssColor: '#dc2626',
+          roofHeight: 1.52,
+          bodyType: 'hatch'
+        },
+        dzire: {
+          id: 'dzire',
+          name: 'Maruti Dzire',
+          shortName: 'Dzire',
+          badge: 'DZIRE',
+          plate: 'JK03 D 4490',
+          length: 3.995,
+          width: 1.735,
+          wheelbase: 2.45,
+          rearOverhang: 0.795,
+          frontOverhang: 0.75,
+          maxSteerDeg: 33,
+          maxSteerRad: (33 * Math.PI) / 180,
+          maxCreepSpeed: 1.2,
+          accel: 1.8,
+          coastDecel: 2.4,
+          brakeDecel: 5.8,
+          colorHex: 0xf1f5f9,
+          cssColor: '#f1f5f9',
+          roofHeight: 1.51,
+          bodyType: 'sedan'
+        }
       };
+      const VEHICLE = Object.assign({}, VEHICLES.alto800);
 
       const PRESETS = {
         anantnag: {
@@ -985,7 +1251,9 @@
       // 4. STATE
       // =========================================================================
       const state = {
+        menuOpen: true,
         presetId: 'anantnag',
+        vehicleId: 'alto800',
         track: null,
         coachMode: true,
         demoMode: false,
@@ -1444,7 +1712,7 @@
         c.width = 512; c.height = 256;
         const g = c.getContext('2d');
         // Silky Silver Alto 800 base
-        g.fillStyle = '#dde4ec';
+        g.fillStyle = VEHICLE.cssColor || '#dde4ec';
         g.fillRect(0, 0, 512, 256);
 
         // Subtle bumper horizontal contour line
@@ -1521,7 +1789,7 @@
         g.fillStyle = '#ffffff'; g.font = 'bold 8px sans-serif'; g.textAlign = 'center';
         g.fillText('IND', 178, 186);
         g.fillStyle = '#0f172a'; g.font = 'bold 20px monospace';
-        g.fillText('JK03 H 0800', 266, 182);
+        g.fillText(VEHICLE.plate || 'JK03 H 0800', 266, 182);
 
         return new THREE.CanvasTexture(c);
       }
@@ -1530,7 +1798,7 @@
         const c = document.createElement('canvas');
         c.width = 512; c.height = 360;
         const g = c.getContext('2d');
-        g.fillStyle = '#dde4ec';
+        g.fillStyle = VEHICLE.cssColor || '#dde4ec';
         g.fillRect(0, 0, 512, 360);
 
         // Rear Windshield Glass with dark border & defogger lines
@@ -1572,7 +1840,7 @@
         g.moveTo(266, 152); g.lineTo(248, 158); g.lineTo(264, 166); g.lineTo(246, 174);
         g.stroke();
         g.fillStyle = '#475569'; g.font = 'bold 14px sans-serif'; g.textAlign = 'left';
-        g.fillText('ALTO 800', 100, 250);
+        g.fillText(VEHICLE.badge || 'ALTO 800', 100, 250);
         g.textAlign = 'right';
         g.fillText('MARUTI SUZUKI', 412, 250);
 
@@ -1590,7 +1858,7 @@
         g.fillStyle = '#ffffff'; g.font = 'bold 8px sans-serif';
         g.fillText('IND', 178, 320);
         g.fillStyle = '#0f172a'; g.font = 'bold 20px monospace';
-        g.fillText('JK03 H 0800', 266, 316);
+        g.fillText(VEHICLE.plate || 'JK03 H 0800', 266, 316);
 
         return new THREE.CanvasTexture(c);
       }
@@ -1619,12 +1887,29 @@
         return new THREE.CanvasTexture(c);
       }
 
-      function build3DCar() {
-        const W = VEHICLE.width; // 1.49m
-        const fEdge = VEHICLE.wheelbase + VEHICLE.frontOverhang; // +2.94m
-        const rEdge = -VEHICLE.rearOverhang;                     // -0.505m
+      function clearGroup(grp) {
+        while (grp.children.length) grp.remove(grp.children[0]);
+      }
 
-        const bodyMat = new THREE.MeshStandardMaterial({ color: 0xdde4ec, roughness: 0.22, metalness: 0.34 });
+      function build3DCar() {
+        clearGroup(carCabinGroup);
+        clearGroup(carInteriorGroup);
+        clearGroup(frontLeftPivot);
+        clearGroup(frontRightPivot);
+        for (let i = carGroup.children.length - 1; i >= 0; i--) {
+          const ch = carGroup.children[i];
+          if (ch !== carCabinGroup && ch !== carInteriorGroup) carGroup.remove(ch);
+        }
+        wheelMeshes.length = 0;
+
+        const W = VEHICLE.width;
+        const fEdge = VEHICLE.wheelbase + VEHICLE.frontOverhang;
+        const rEdge = -VEHICLE.rearOverhang;
+        const roofH = VEHICLE.roofHeight || 1.48;
+        const isSedan = VEHICLE.bodyType === 'sedan';
+        const cabinRearX = isSedan ? (rEdge + 0.56) : (rEdge + 0.16);
+
+        const bodyMat = new THREE.MeshStandardMaterial({ color: VEHICLE.colorHex || 0xdde4ec, roughness: 0.22, metalness: 0.34 });
         const glassMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.08, metalness: 0.78, transparent: true, opacity: 0.88 });
         const blackPlasticMat = new THREE.MeshStandardMaterial({ color: 0x181c24, roughness: 0.8 });
         const tireMat = new THREE.MeshStandardMaterial({ color: 0x11151d, roughness: 0.92 });
@@ -1660,11 +1945,11 @@
 
         // 2. TAPERED CURVED ALTO 800 GREENHOUSE / CABIN (Tumblehome narrow roof — inside carCabinGroup!)
         const cabinShape = new THREE.Shape();
-        cabinShape.moveTo(-0.34, 0.84);
+        cabinShape.moveTo(cabinRearX, 0.84);
         cabinShape.lineTo(1.94, 0.84);
-        cabinShape.quadraticCurveTo(1.74, 1.18, 1.46, 1.41);  // Raked Alto 800 windshield
-        cabinShape.quadraticCurveTo(0.82, 1.49, 0.02, 1.42);  // Gently arched tall-boy roof (peak 1.475m)
-        cabinShape.quadraticCurveTo(-0.24, 1.32, -0.34, 0.84);// Steep compact rear tailgate
+        cabinShape.quadraticCurveTo(1.74, 1.18, 1.46, roofH - 0.07);
+        cabinShape.quadraticCurveTo(0.82, roofH + 0.01, cabinRearX + 0.36, roofH - 0.06);
+        cabinShape.quadraticCurveTo(cabinRearX + 0.10, roofH - 0.16, cabinRearX, 0.84);
 
         const cabinDepth = W - 0.34; // Tapered narrower roof like a real car!
         const cabinGeo = new THREE.ExtrudeGeometry(cabinShape, {
@@ -2020,9 +2305,22 @@
       const elOrvmLeftStatus = document.getElementById('orvm-left-status');
       const elOrvmRightStatus = document.getElementById('orvm-right-status');
 
-      const elCoachToggle = document.getElementById('btn-coach-toggle');
-      const elCoachDot = document.getElementById('coach-dot');
-      const elCoachLabel = document.getElementById('coach-label');
+      const elHomeMenu = document.getElementById('home-menu');
+      const elDrivingHud = document.getElementById('driving-hud');
+      const elBtnOpenMenu = document.getElementById('btn-open-menu');
+      const elBtnStartDriving = document.getElementById('btn-start-driving');
+      const elBtnMenuDemo = document.getElementById('btn-menu-demo');
+      const elBtnMenuReverseBay = document.getElementById('btn-menu-reverse-bay');
+      const elBtnMenuSetup = document.getElementById('btn-menu-setup');
+      const elBtnMenuMute = document.getElementById('btn-menu-mute');
+      const elMenuSoundOn = document.getElementById('menu-sound-on');
+      const elMenuSoundOff = document.getElementById('menu-sound-off');
+      const elBtnModalMenu = document.getElementById('btn-modal-menu');
+      const elHudModeTag = document.getElementById('hud-mode-tag');
+      const elHudCarTag = document.getElementById('hud-car-tag');
+      const elHudTrackTag = document.getElementById('hud-track-tag');
+      const elStereoText = document.getElementById('alto-stereo-text');
+
       const elCoachBanner = document.getElementById('coach-banner');
       const elCoachBadge = document.getElementById('coach-badge');
       const elCoachPromptText = document.getElementById('coach-prompt-text');
@@ -2049,7 +2347,6 @@
       const elCreepLabel = document.getElementById('creep-label');
 
       const elSetupModal = document.getElementById('setup-modal');
-      const elBtnOpenSetup = document.getElementById('btn-open-setup');
       const elBtnCloseSetup = document.getElementById('btn-close-setup');
 
       const elModal = document.getElementById('result-modal');
@@ -2073,18 +2370,80 @@
       // =========================================================================
       // 10. PRESET LOAD & RESET
       // =========================================================================
+      function updateMenuSelectionUI() {
+        document.querySelectorAll('.menu-track-btn').forEach(function (btn) {
+          const act = btn.getAttribute('data-preset') === state.presetId;
+          btn.classList.toggle('menu-card-active-gold', act);
+        });
+        document.querySelectorAll('.menu-vehicle-btn').forEach(function (btn) {
+          const act = btn.getAttribute('data-vehicle') === state.vehicleId;
+          btn.classList.toggle('menu-card-active-gold', act);
+        });
+        document.querySelectorAll('.menu-mode-btn').forEach(function (btn) {
+          const mode = btn.getAttribute('data-mode');
+          const act = (mode === 'coach' && state.coachMode) || (mode === 'exam' && !state.coachMode);
+          btn.classList.toggle('menu-card-active-emerald', act && mode === 'coach');
+          btn.classList.toggle('menu-card-active-rose', act && mode === 'exam');
+        });
+        if (elBtnMenuReverseBay) {
+          elBtnMenuReverseBay.classList.toggle('hidden', state.presetId !== 'anantnag');
+        }
+        if (elHudModeTag) {
+          elHudModeTag.textContent = state.coachMode ? 'Practice' : 'Exam';
+          elHudModeTag.className = state.coachMode ? 'text-emerald-300' : 'text-rose-300';
+        }
+        if (elHudCarTag) elHudCarTag.textContent = VEHICLE.shortName;
+        if (elHudTrackTag) elHudTrackTag.textContent = PRESETS[state.presetId].name;
+        if (elStereoText) elStereoText.textContent = VEHICLE.badge + ' · RTO';
+      }
+
+      function loadVehicle(vehicleId) {
+        if (!VEHICLES[vehicleId]) return;
+        state.vehicleId = vehicleId;
+        Object.assign(VEHICLE, VEHICLES[vehicleId]);
+        build3DCar();
+        sync3DCar();
+        updateMenuSelectionUI();
+      }
+
+      function setCoachMode(isCoach) {
+        state.coachMode = isCoach;
+        coachGroup.visible = state.coachMode;
+        updateMenuSelectionUI();
+      }
+
+      function openHomeMenu() {
+        state.menuOpen = true;
+        if (state.demoMode) stopPerfectDemo(false);
+        state.car.velocity = 0;
+        state.inputs.pedalCreep = false;
+        state.inputs.pedalBrake = false;
+        hideModal();
+        elHomeMenu.classList.remove('hidden');
+        elDrivingHud.classList.add('hidden');
+        const cockpitEl = document.getElementById('cockpit-overlay');
+        if (cockpitEl) cockpitEl.classList.add('hidden');
+        updateMenuSelectionUI();
+      }
+
+      function startDriving(opts) {
+        opts = opts || {};
+        state.menuOpen = false;
+        elHomeMenu.classList.add('hidden');
+        elDrivingHud.classList.remove('hidden');
+        if (opts.demo) {
+          startPerfectDemo();
+        } else {
+          if (state.demoMode) stopPerfectDemo(false);
+          resetCar(Boolean(opts.reverseBay));
+        }
+      }
+
       function loadPreset(presetId) {
         state.presetId = presetId;
         state.track = buildTrack(PRESETS[presetId]);
         build3DTrackMeshes(state.track);
-
-        document.querySelectorAll('.preset-btn').forEach(function (btn) {
-          const isAct = btn.getAttribute('data-preset') === presetId;
-          btn.className = isAct
-            ? 'preset-btn px-2 py-1 rounded-lg text-[11px] font-bold border transition bg-amber-500 text-slate-950 border-amber-300'
-            : 'preset-btn px-2 py-1 rounded-lg text-[11px] font-bold border transition bg-slate-900/70 text-slate-300 border-white/10 hover:text-white';
-        });
-
+        updateMenuSelectionUI();
         resetCar();
       }
 
@@ -2242,14 +2601,14 @@
         if (!state.coachMode) {
           elCoachBadge.textContent = 'Exam';
           elCoachBadge.className = 'px-1.5 py-0.5 rounded-full bg-rose-500/25 text-rose-300 text-[10px] font-extrabold uppercase tracking-wider shrink-0';
-          elCoachBanner.className = 'pointer-events-auto inline-flex items-center gap-2 bg-slate-950/75 backdrop-blur-md border border-rose-400/40 rounded-full px-3.5 py-1 shadow-lg';
+          elCoachBanner.className = 'tip-glass inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 max-w-[48vw] sm:max-w-[390px] border-rose-400/45';
           elCoachPromptText.textContent = 'Exam Mode — No guide line or prompts. 0 cone hits required.';
           return;
         }
 
         elCoachBadge.textContent = 'Coach';
         elCoachBadge.className = 'px-1.5 py-0.5 rounded-full bg-sky-500/25 text-sky-300 text-[10px] font-extrabold uppercase tracking-wider shrink-0';
-        elCoachBanner.className = 'pointer-events-auto inline-flex items-center gap-2 bg-slate-950/75 backdrop-blur-md border border-sky-400/40 rounded-full px-3.5 py-1 shadow-lg';
+        elCoachBanner.className = 'tip-glass inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 max-w-[48vw] sm:max-w-[390px] border-sky-400/40';
 
         const s = nearestPt.s;
         const t = state.track;
@@ -2315,7 +2674,7 @@
         state.demoMode = true; // keep active after reset
         elDemoTipCard.classList.remove('hidden');
         elCoachBanner.classList.add('hidden');
-        elDemoBtnLabel.textContent = 'Stop Demo';
+        elDemoBtnLabel.textContent = 'Stop';
         elBtnWatchDemo.className = 'px-2 py-1 rounded-lg bg-rose-500/30 hover:bg-rose-500/45 border border-rose-400/70 text-[11px] font-bold text-rose-100 transition flex items-center gap-1';
       }
 
@@ -2323,7 +2682,7 @@
         state.demoMode = false;
         elDemoTipCard.classList.add('hidden');
         elCoachBanner.classList.remove('hidden');
-        elDemoBtnLabel.textContent = 'Watch Demo';
+        elDemoBtnLabel.textContent = 'Demo';
         elBtnWatchDemo.className = 'px-2 py-1 rounded-lg bg-violet-500/25 hover:bg-violet-500/40 border border-violet-400/60 text-[11px] font-bold text-violet-200 transition flex items-center gap-1';
         if (resetAfter) resetCar(false);
       }
@@ -2614,7 +2973,7 @@
         const rxVec = -fz; // Car's right unit vector (Indian RHD driver sits on right side!)
         const rzVec = fx;
         const cockpitEl = document.getElementById('cockpit-overlay');
-        if (cockpitEl) cockpitEl.classList.toggle('hidden', state.cameraMode !== 0);
+        if (cockpitEl) cockpitEl.classList.toggle('hidden', state.menuOpen || state.cameraMode !== 0);
         carCabinGroup.visible = state.cameraMode >= 2;
         carInteriorGroup.visible = false;
 
@@ -2710,8 +3069,8 @@
         if (cache.boxClass !== boxClass) {
           cache.boxClass = boxClass;
           const basePos = side === 'left'
-            ? ' fixed top-16 sm:top-[68px] left-2.5 sm:left-4 z-10 w-[124px] sm:w-[152px] rounded-2xl rounded-tr-md bg-slate-950/80 backdrop-blur-md border-2 p-1.5 pointer-events-none transition-colors shadow-xl'
-            : ' fixed top-16 sm:top-[68px] right-2.5 sm:right-4 z-10 w-[124px] sm:w-[152px] rounded-2xl rounded-tl-md bg-slate-950/80 backdrop-blur-md border-2 p-1.5 pointer-events-none transition-colors shadow-xl';
+            ? ' fixed top-12 left-2 sm:left-3 z-10 w-[106px] sm:w-[134px] rounded-xl rounded-tr-sm bg-slate-950/75 backdrop-blur-md border-2 p-1 pointer-events-none transition-colors shadow-lg'
+            : ' fixed top-12 right-2 sm:right-3 z-10 w-[106px] sm:w-[134px] rounded-xl rounded-tl-sm bg-slate-950/75 backdrop-blur-md border-2 p-1 pointer-events-none transition-colors shadow-lg';
           boxEl.className = boxClass + basePos;
         }
         if (cache.statusText !== statusText) {
@@ -2879,16 +3238,16 @@
 
       function updateGearUI() {
         const isR = state.car.gear === 'R';
-        elGearKnob.style.transform = isR ? 'translate(-50%, 66px)' : 'translate(-50%, 0px)';
+        elGearKnob.style.transform = isR ? 'translate(-50%, 40px)' : 'translate(-50%, 0px)';
         elGearKnob.className = isR
-          ? 'gear-knob absolute left-1/2 -translate-x-1/2 top-2 w-12 h-11 sm:w-14 sm:h-12 rounded-xl bg-gradient-to-b from-rose-200 via-rose-400 to-rose-600 border-2 border-white shadow-2xl flex items-center justify-center'
-          : 'gear-knob absolute left-1/2 -translate-x-1/2 top-2 w-12 h-11 sm:w-14 sm:h-12 rounded-xl bg-gradient-to-b from-emerald-200 via-emerald-400 to-emerald-600 border-2 border-white shadow-2xl flex items-center justify-center';
+          ? 'gear-knob absolute left-1/2 -translate-x-1/2 top-1.5 w-9 h-8 sm:w-10 sm:h-9 rounded-lg bg-gradient-to-b from-rose-200 via-rose-400 to-rose-600 border-2 border-white shadow-xl flex items-center justify-center'
+          : 'gear-knob absolute left-1/2 -translate-x-1/2 top-1.5 w-9 h-8 sm:w-10 sm:h-9 rounded-lg bg-gradient-to-b from-emerald-200 via-emerald-400 to-emerald-600 border-2 border-white shadow-xl flex items-center justify-center';
         elGearKnobText.textContent = isR ? 'R' : 'D';
-        elGearKnobText.className = 'text-base sm:text-lg font-black text-slate-950';
-        elGearCaption.textContent = isR ? 'Reverse' : 'Drive';
+        elGearKnobText.className = 'text-sm font-black text-slate-950';
+        elGearCaption.textContent = isR ? 'Rev' : 'Drive';
         elGearCaption.className = isR
-          ? 'text-[10px] font-extrabold uppercase tracking-wider bg-slate-950/85 text-rose-400 px-2 py-0.5 rounded-full border border-white/15'
-          : 'text-[10px] font-extrabold uppercase tracking-wider bg-slate-950/85 text-emerald-400 px-2 py-0.5 rounded-full border border-white/15';
+          ? 'text-[8px] font-extrabold uppercase tracking-wider bg-slate-950/80 text-rose-400 px-1.5 py-0.5 rounded-full border border-white/15'
+          : 'text-[8px] font-extrabold uppercase tracking-wider bg-slate-950/80 text-emerald-400 px-1.5 py-0.5 rounded-full border border-white/15';
         elCreepLabel.textContent = isR ? 'Creep (R)' : 'Creep (D)';
       }
 
@@ -2909,7 +3268,7 @@
             state.demoMode = false;
             elDemoTipCard.classList.add('hidden');
             elCoachBanner.classList.remove('hidden');
-            elDemoBtnLabel.textContent = 'Watch Demo';
+            elDemoBtnLabel.textContent = 'Demo';
             elBtnWatchDemo.className = 'px-2 py-1 rounded-lg bg-violet-500/25 hover:bg-violet-500/40 border border-violet-400/60 text-[11px] font-bold text-violet-200 transition flex items-center gap-1';
             elModalTitle.textContent = 'Perfect Demo Complete!';
             elModalMessage.textContent = 'That was a 0-hit perfect pass! Remember the key tricks: half-clutch creep (~4 km/h), hug the inner curve slightly (~0.35 m in the inner ORVM), and straighten early at inflection points. Ready to try it yourself?';
@@ -3003,19 +3362,40 @@
         snapCamera();
       });
 
-      elCoachToggle.addEventListener('click', function () {
-        playClickSound();
-        state.coachMode = !state.coachMode;
-        coachGroup.visible = state.coachMode;
-        if (state.coachMode) {
-          elCoachToggle.className = 'px-2.5 py-1 rounded-lg border text-[11px] font-bold transition bg-emerald-500/20 border-emerald-400/50 text-emerald-200 flex items-center gap-1.5';
-          elCoachDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse';
-          elCoachLabel.textContent = 'Coach';
-        } else {
-          elCoachToggle.className = 'px-2.5 py-1 rounded-lg border text-[11px] font-bold transition bg-rose-500/20 border-rose-400/50 text-rose-200 flex items-center gap-1.5';
-          elCoachDot.className = 'w-1.5 h-1.5 rounded-full bg-rose-400';
-          elCoachLabel.textContent = 'Exam';
-        }
+      function syncMuteIcons() {
+        elIconSoundOn.classList.toggle('hidden', isMuted);
+        elIconSoundOff.classList.toggle('hidden', !isMuted);
+        if (elMenuSoundOn) elMenuSoundOn.classList.toggle('hidden', isMuted);
+        if (elMenuSoundOff) elMenuSoundOff.classList.toggle('hidden', !isMuted);
+      }
+
+      elBtnOpenMenu.addEventListener('click', function () { playClickSound(); openHomeMenu(); });
+      if (elBtnModalMenu) elBtnModalMenu.addEventListener('click', function () { playClickSound(); openHomeMenu(); });
+      elBtnStartDriving.addEventListener('click', function () { playClickSound(); startDriving({ demo: false, reverseBay: false }); });
+      elBtnMenuDemo.addEventListener('click', function () { playClickSound(); startDriving({ demo: true }); });
+      elBtnMenuReverseBay.addEventListener('click', function () { playClickSound(); startDriving({ reverseBay: true }); });
+      elBtnMenuSetup.addEventListener('click', function () { playClickSound(); elSetupModal.classList.remove('hidden'); });
+      elBtnMenuMute.addEventListener('click', function () { isMuted = !isMuted; syncMuteIcons(); });
+
+      document.querySelectorAll('.menu-track-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          playClickSound();
+          loadPreset(btn.getAttribute('data-preset'));
+        });
+      });
+
+      document.querySelectorAll('.menu-vehicle-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          playClickSound();
+          loadVehicle(btn.getAttribute('data-vehicle'));
+        });
+      });
+
+      document.querySelectorAll('.menu-mode-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          playClickSound();
+          setCoachMode(btn.getAttribute('data-mode') === 'coach');
+        });
       });
 
       elBtnReset.addEventListener('click', function () { playClickSound(); if (state.demoMode) stopPerfectDemo(false); resetCar(false); });
@@ -3032,8 +3412,7 @@
 
       elBtnMute.addEventListener('click', function () {
         isMuted = !isMuted;
-        elIconSoundOn.classList.toggle('hidden', isMuted);
-        elIconSoundOff.classList.toggle('hidden', !isMuted);
+        syncMuteIcons();
       });
 
       document.querySelectorAll('.preset-btn').forEach(function (btn) {
@@ -3046,7 +3425,7 @@
 
       // Keyboard controls
       window.addEventListener('keydown', function (e) {
-        if (!elSetupModal.classList.contains('hidden')) return;
+        if (state.menuOpen || !elSetupModal.classList.contains('hidden')) return;
         const k = e.key.toLowerCase();
         if (['arrowleft', 'arrowright', 'arrowup', 'arrowdown', ' '].indexOf(k) !== -1) {
           e.preventDefault();
@@ -3075,10 +3454,7 @@
       // =========================================================================
       // 15. PRACTICE GROUND SETUP MODAL & CALCULATOR
       // =========================================================================
-      elBtnOpenSetup.addEventListener('click', function () {
-        playClickSound();
-        elSetupModal.classList.remove('hidden');
-      });
+
       elBtnCloseSetup.addEventListener('click', function () {
         playClickSound();
         elSetupModal.classList.add('hidden');
@@ -3152,20 +3528,23 @@
         frameCount++;
 
         if (state.track) {
-          // Smooth sub-stepped physics so car & steering motion stay silky even under frame jitter
-          if (dt > 0.02) {
-            stepPhysics(dt * 0.5);
-            stepPhysics(dt * 0.5);
-          } else {
-            stepPhysics(dt);
+          if (!state.menuOpen) {
+            if (dt > 0.02) {
+              stepPhysics(dt * 0.5);
+              stepPhysics(dt * 0.5);
+            } else {
+              stepPhysics(dt);
+            }
           }
           updateCamera(dt);
 
-          // 1. Render all 3D mirrors at full 60 FPS via zero-stall GPU scissor + drawImage (reusing shadow map!)
+          // 1. Render all 3D mirrors only while driving
           renderer.shadowMap.needsUpdate = false;
-          renderReal3DMirror(ctxLeftMirror, 'left', leftMirrorCam, state.orvm.leftDist, elOrvmLeftBox, elOrvmLeftGap, elOrvmLeftStatus);
-          renderReal3DMirror(ctxRightMirror, 'right', rightMirrorCam, state.orvm.rightDist, elOrvmRightBox, elOrvmRightGap, elOrvmRightStatus);
-          if (state.cameraMode === 0) renderCenterIRVM();
+          if (!state.menuOpen) {
+            renderReal3DMirror(ctxLeftMirror, 'left', leftMirrorCam, state.orvm.leftDist, elOrvmLeftBox, elOrvmLeftGap, elOrvmLeftStatus);
+            renderReal3DMirror(ctxRightMirror, 'right', rightMirrorCam, state.orvm.rightDist, elOrvmRightBox, elOrvmRightGap, elOrvmRightStatus);
+            if (state.cameraMode === 0) renderCenterIRVM();
+          }
 
           // 2. Restore full viewport & render main 3D scene at locked 60 FPS (updating shadows every 2nd frame)
           renderer.setScissorTest(false);
@@ -3186,6 +3565,7 @@
         if (rafId) cancelAnimationFrame(rafId);
         loadPreset('anantnag');
         renderSetupCalculator(15);
+        openHomeMenu();
         rafId = requestAnimationFrame(animate);
       };
     })();
