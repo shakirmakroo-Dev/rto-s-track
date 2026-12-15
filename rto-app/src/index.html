@@ -1,0 +1,3194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>RTO Kashmir S-Track 3D Reverse Simulator</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #0b1120;
+      color: #f8fafc;
+    }
+    .font-mono-num {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .touch-none-control {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    /* Floating metallic pedals */
+    .pedal-metal {
+      transition: transform 0.08s ease, filter 0.08s ease;
+      filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.55));
+    }
+    .pedal-metal.active-pedal {
+      transform: scale(0.92) translateY(4px);
+      filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.7)) brightness(0.9);
+    }
+    /* ORVM Mirror Glow */
+    .orvm-green {
+      border-color: rgba(16, 185, 129, 0.85);
+      box-shadow: 0 0 14px rgba(16, 185, 129, 0.3);
+    }
+    .orvm-yellow {
+      border-color: rgba(245, 158, 11, 0.9);
+      box-shadow: 0 0 16px rgba(245, 158, 11, 0.4);
+    }
+    .orvm-red {
+      border-color: rgba(239, 68, 68, 0.95);
+      box-shadow: 0 0 18px rgba(239, 68, 68, 0.55);
+    }
+    .orvm-neutral {
+      border-color: rgba(148, 163, 184, 0.45);
+    }
+    /* Gear Shifter Slot */
+    .gear-knob {
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    /* Dr. Driving Inspired HUD Styling */
+    .dr-panel {
+      background: linear-gradient(180deg, rgba(24, 28, 36, 0.88) 0%, rgba(12, 15, 22, 0.92) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    }
+    .dr-pov-btn {
+      background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%);
+      border: 1.5px solid #93c5fd;
+      box-shadow: 0 4px 16px rgba(37, 99, 235, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+    }
+    .dr-pov-btn:active {
+      transform: scale(0.95);
+    }
+    /* Cockpit windshield vignette in Driver POV */
+    #cockpit-overlay {
+      background: radial-gradient(ellipse at center, transparent 58%, rgba(5, 8, 15, 0.55) 100%);
+    }
+    /* Scrollbar inside setup modal */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+  </style>
+</head>
+<body class="relative w-screen h-screen overflow-hidden bg-slate-950 select-none">
+
+  <!-- ==================== FULL-BLEED 3D VIEWPORT ==================== -->
+  <div id="viewport-3d" class="fixed inset-0 w-full h-full z-0"></div>
+
+  <!-- DRIVER POV: NATURAL MARUTI SUZUKI ALTO 800 COCKPIT DASHBOARD + A-PILLARS + LIVE 3D IRVM -->
+  <div id="cockpit-overlay" class="hidden fixed inset-0 z-[8] pointer-events-none overflow-hidden">
+    <!-- Left & Right Sloped Light-Grey Alto 800 A-Pillars -->
+    <svg class="absolute inset-0 w-full h-full" viewBox="0 0 1200 675" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="pillarL" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#9ca3af"/>
+          <stop offset="65%" stop-color="#e5e7eb"/>
+          <stop offset="100%" stop-color="#cbd5e1"/>
+        </linearGradient>
+        <linearGradient id="pillarR" x1="100%" y1="0%" x2="0%" y2="0%">
+          <stop offset="0%" stop-color="#9ca3af"/>
+          <stop offset="65%" stop-color="#e5e7eb"/>
+          <stop offset="100%" stop-color="#cbd5e1"/>
+        </linearGradient>
+      </defs>
+      <polygon points="0,0 78,0 132,485 0,485" fill="url(#pillarL)" opacity="0.95" />
+      <polygon points="0,0 24,0 56,485 0,485" fill="#181c24" opacity="0.92" />
+      <polygon points="1200,0 1122,0 1068,485 1200,485" fill="url(#pillarR)" opacity="0.95" />
+      <polygon points="1200,0 1176,0 1144,485 1200,485" fill="#181c24" opacity="0.92" />
+    </svg>
+
+    <!-- Top-Center Interior Rearview Mirror (IRVM) with Live 3D Rear Reflection -->
+    <div class="fixed top-[86px] sm:top-[90px] left-1/2 -translate-x-1/2 w-[176px] sm:w-[228px] rounded-xl bg-slate-950/95 border-2 border-slate-600/90 p-1 shadow-2xl">
+      <div class="flex items-center justify-between px-1.5 mb-0.5">
+        <span class="text-[8px] font-bold uppercase tracking-widest text-slate-400">Rearview Mirror</span>
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+      </div>
+      <canvas id="irvm-center-canvas" width="220" height="64" class="w-full h-[42px] sm:h-[52px] rounded-md bg-slate-900 block"></canvas>
+    </div>
+
+    <!-- Natural Curved Dual-Tone Maruti Suzuki Alto 800 Dashboard (Bottom Cowl) -->
+    <div class="absolute bottom-0 left-0 right-0 h-[28%] min-h-[148px] max-h-[235px]">
+      <svg class="w-full h-full drop-shadow-[0_-10px_24px_rgba(0,0,0,0.65)]" viewBox="0 0 1200 240" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="altoDashTop" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#4b525c"/>
+            <stop offset="18%" stop-color="#2f353f"/>
+            <stop offset="65%" stop-color="#222730"/>
+            <stop offset="100%" stop-color="#171b22"/>
+          </linearGradient>
+          <linearGradient id="altoDashLower" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#b5bcc4"/>
+            <stop offset="50%" stop-color="#9aa2ac"/>
+            <stop offset="100%" stop-color="#7c848e"/>
+          </linearGradient>
+          <linearGradient id="altoSilver" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#e2e8f0"/>
+            <stop offset="50%" stop-color="#94a3b8"/>
+            <stop offset="100%" stop-color="#cbd5e1"/>
+          </linearGradient>
+          <linearGradient id="altoOrangeLcd" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#fb923c"/>
+            <stop offset="50%" stop-color="#f97316"/>
+            <stop offset="100%" stop-color="#ea580c"/>
+          </linearGradient>
+        </defs>
+
+        <!-- Windshield Base Black Wiper Cowl & Wiper Blades -->
+        <path d="M 60 32 Q 600 8 1140 32 L 1160 52 L 40 52 Z" fill="#11151c" />
+        <line x1="170" y1="26" x2="430" y2="18" stroke="#0b0f16" stroke-width="4" stroke-linecap="round" />
+        <line x1="560" y1="18" x2="820" y2="22" stroke="#0b0f16" stroke-width="4" stroke-linecap="round" />
+
+        <!-- Main Sculpted Upper Charcoal Alto 800 Dashboard Shell -->
+        <path d="M 0 60 Q 110 28 360 28 L 760 26 Q 940 10 1070 40 Q 1150 56 1200 72 L 1200 240 L 0 240 Z" fill="url(#altoDashTop)" />
+        <path d="M 95 42 Q 390 28 730 30" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="3" stroke-linecap="round" />
+
+        <!-- Light-Grey Lower Glovebox & Center AC Panel -->
+        <path d="M 35 162 Q 320 198 540 196 L 680 196 Q 900 198 1165 162 L 1140 240 L 60 240 Z" fill="url(#altoDashLower)" />
+        <path d="M 165 178 Q 280 194 405 196" fill="none" stroke="rgba(15,23,42,0.28)" stroke-width="2" />
+        <rect x="210" y="190" width="52" height="10" rx="4" fill="#64748b" stroke="#475569" stroke-width="1" />
+
+        <!-- Left & Right Chrome-Ringed Circular Side AC Vents -->
+        <g transform="translate(108, 96)">
+          <circle cx="0" cy="0" r="30" fill="#11151c" stroke="url(#altoSilver)" stroke-width="4" />
+          <circle cx="0" cy="0" r="22" fill="#090d14" />
+          <line x1="-18" y1="-8" x2="18" y2="-8" stroke="#334155" stroke-width="3" />
+          <line x1="-20" y1="0" x2="20" y2="0" stroke="#475569" stroke-width="3.5" />
+          <line x1="-18" y1="8" x2="18" y2="8" stroke="#334155" stroke-width="3" />
+        </g>
+        <g transform="translate(1092, 96)">
+          <circle cx="0" cy="0" r="30" fill="#11151c" stroke="url(#altoSilver)" stroke-width="4" />
+          <circle cx="0" cy="0" r="22" fill="#090d14" />
+          <line x1="-18" y1="-8" x2="18" y2="-8" stroke="#334155" stroke-width="3" />
+          <line x1="-20" y1="0" x2="20" y2="0" stroke="#475569" stroke-width="3.5" />
+          <line x1="-18" y1="8" x2="18" y2="8" stroke="#334155" stroke-width="3" />
+        </g>
+
+        <!-- Center Sculpted Vent Hood + Dual Horizontal AC Vents + Red Hazard Switch -->
+        <path d="M 415 58 Q 575 44 720 56 L 708 100 L 405 100 Z" fill="#1b2029" stroke="#3b4250" stroke-width="2" />
+        <rect x="466" y="64" width="96" height="28" rx="6" fill="#0b0f16" stroke="#334155" stroke-width="1.5" />
+        <line x1="474" y1="73" x2="554" y2="73" stroke="#475569" stroke-width="2.5" />
+        <line x1="474" y1="82" x2="554" y2="82" stroke="#475569" stroke-width="2.5" />
+        <rect x="572" y="63" width="26" height="30" rx="4" fill="#262d38" stroke="#475569" stroke-width="1.5" />
+        <polygon points="585,70 593,85 577,85" fill="none" stroke="#ef4444" stroke-width="2.2" />
+        <rect x="608" y="64" width="96" height="28" rx="6" fill="#0b0f16" stroke="#334155" stroke-width="1.5" />
+        <line x1="616" y1="73" x2="696" y2="73" stroke="#475569" stroke-width="2.5" />
+        <line x1="616" y1="82" x2="696" y2="82" stroke="#475569" stroke-width="2.5" />
+
+        <!-- Iconic Silver-Framed Alto 800 Center Audio Unit with Glowing Orange LCD -->
+        <path d="M 442 110 L 702 110 L 690 184 L 466 184 Q 444 182 442 110 Z" fill="#1d222b" stroke="url(#altoSilver)" stroke-width="5" />
+        <rect x="518" y="125" width="124" height="22" rx="3" fill="url(#altoOrangeLcd)" stroke="#7c2d12" stroke-width="1.5" />
+        <text id="alto-stereo-text" x="580" y="140" text-anchor="middle" fill="#431407" font-size="11" font-weight="800" font-family="JetBrains Mono, monospace">RTO · ANANTNAG</text>
+        <circle cx="496" cy="164" r="10" fill="#0f172a" stroke="#94a3b8" stroke-width="2" />
+        <circle cx="662" cy="164" r="10" fill="#0f172a" stroke="#94a3b8" stroke-width="2" />
+        <rect x="520" y="158" width="120" height="12" rx="3" fill="#0b0f16" stroke="#334155" stroke-width="1" />
+
+        <!-- 3 Manual Rotary AC Knobs on Lower Light-Grey Panel -->
+        <g transform="translate(580, 218)">
+          <circle cx="-54" cy="0" r="15" fill="#1e293b" stroke="#cbd5e1" stroke-width="2.5" />
+          <line x1="-54" y1="-10" x2="-54" y2="0" stroke="#f8fafc" stroke-width="2.5" />
+          <circle cx="0" cy="0" r="16" fill="#1e293b" stroke="#cbd5e1" stroke-width="2.5" />
+          <line x1="0" y1="-10" x2="0" y2="0" stroke="#f8fafc" stroke-width="2.5" />
+          <circle cx="54" cy="0" r="15" fill="#1e293b" stroke="#cbd5e1" stroke-width="2.5" />
+          <path d="M 43 -9 A 14 14 0 0 1 54 -14" fill="none" stroke="#38bdf8" stroke-width="2.5" />
+          <path d="M 54 -14 A 14 14 0 0 1 65 -9" fill="none" stroke="#ef4444" stroke-width="2.5" />
+        </g>
+
+        <!-- RIGHT-HAND-DRIVE ALTO 800 RECESSED INSTRUMENT CLUSTER POD -->
+        <g transform="translate(888, 96)">
+          <path d="M -126 42 Q -120 -44 0 -46 Q 120 -44 126 42 Q 118 66 0 66 Q -118 66 -126 42 Z" fill="#0d1118" stroke="#3b4250" stroke-width="3" />
+          <rect x="-102" y="-4" width="46" height="32" rx="6" fill="#151b26" stroke="#334155" stroke-width="1.2" />
+          <text id="dash-gear-lcd" x="-79" y="18" text-anchor="middle" fill="#fb923c" font-size="18" font-weight="900" font-family="JetBrains Mono, monospace">D</text>
+          <circle cx="12" cy="10" r="44" fill="#090d14" stroke="#94a3b8" stroke-width="2.5" />
+          <path d="M -20 34 A 38 38 0 1 1 44 34" fill="none" stroke="#475569" stroke-width="2" />
+          <g stroke="#e2e8f0" stroke-width="1.8">
+            <line x1="-22" y1="30" x2="-15" y2="25" />
+            <line x1="-28" y1="10" x2="-20" y2="10" />
+            <line x1="-20" y1="-12" x2="-13" y2="-7" />
+            <line x1="12" y1="-28" x2="12" y2="-20" />
+            <line x1="44" y1="-12" x2="37" y2="-7" />
+            <line x1="52" y1="10" x2="44" y2="10" />
+            <line x1="46" y1="30" x2="39" y2="25" />
+          </g>
+          <text x="12" y="-8" text-anchor="middle" fill="#cbd5e1" font-size="8" font-weight="700" font-family="Inter, sans-serif">km/h</text>
+          <rect x="-8" y="24" width="40" height="14" rx="2" fill="#ea580c" opacity="0.92" />
+          <text id="dash-kmh-lcd" x="12" y="34" text-anchor="middle" fill="#fff7ed" font-size="9" font-weight="800" font-family="JetBrains Mono, monospace">0.0</text>
+          <g id="dash-speed-needle" transform="translate(12, 10) rotate(-130)">
+            <line x1="0" y1="6" x2="0" y2="-34" stroke="#ef4444" stroke-width="2.6" stroke-linecap="round" />
+            <circle cx="0" cy="0" r="5" fill="#cbd5e1" stroke="#0f172a" stroke-width="1.5" />
+          </g>
+        </g>
+      </svg>
+    </div>
+  </div>
+
+  <!-- ==================== DR. DRIVING INSPIRED TOP HUD BAR ==================== -->
+  <header class="fixed top-0 left-0 right-0 z-20 pointer-events-none p-2 sm:p-3">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+
+      <!-- Left: Dr. Driving Style Track Selector Pill -->
+      <div class="pointer-events-auto dr-panel flex flex-wrap items-center gap-1 rounded-xl px-2 py-1.5">
+        <span class="text-[11px] font-black uppercase tracking-wider text-amber-400 px-1.5 hidden sm:inline">DR·RTO</span>
+        <button type="button" data-preset="anantnag" class="preset-btn px-2 py-1 rounded-lg text-[11px] font-bold border transition bg-amber-500 text-slate-950 border-amber-300">
+          RTO Anantnag
+        </button>
+        <button type="button" data-preset="kashmir" class="preset-btn px-2 py-1 rounded-lg text-[11px] font-bold border transition bg-slate-900/80 text-slate-300 border-white/10 hover:text-white">
+          S-Track 4.6m
+        </button>
+        <button type="button" data-preset="morth" class="preset-btn px-2 py-1 rounded-lg text-[11px] font-bold border transition bg-slate-900/80 text-slate-300 border-white/10 hover:text-white">
+          MoRTH 3.8m
+        </button>
+        <button type="button" data-preset="tight" class="preset-btn px-2 py-1 rounded-lg text-[11px] font-bold border transition bg-slate-900/80 text-slate-300 border-white/10 hover:text-white">
+          Tight 3.5m
+        </button>
+      </div>
+
+      <!-- Center: Dr. Driving Digital Speedometer + Time + Hits Cluster -->
+      <div class="pointer-events-auto dr-panel flex items-center gap-3 rounded-xl px-3 py-1.5">
+        <div class="flex items-baseline gap-1">
+          <span id="hud-speed" class="font-mono-num text-sm sm:text-base font-extrabold text-amber-400">0.0</span>
+          <span class="text-[9px] font-bold uppercase text-slate-400">km/h</span>
+        </div>
+        <div class="w-px h-4 bg-white/15"></div>
+        <div class="flex items-center gap-1">
+          <span class="text-[9px] uppercase text-slate-400 font-bold">Time</span>
+          <span id="hud-timer" class="font-mono-num text-xs font-bold text-white">00:00.0</span>
+        </div>
+        <div class="w-px h-4 bg-white/15"></div>
+        <div class="flex items-center gap-1">
+          <span class="text-[9px] uppercase text-slate-400 font-bold">Hits</span>
+          <span id="hud-hits" class="font-mono-num text-xs font-extrabold text-emerald-400">0</span>
+        </div>
+      </div>
+
+      <!-- Right: Prominent POV Switcher + Coach + Reverse + Setup + Reset + Mute -->
+      <div class="pointer-events-auto flex flex-wrap items-center gap-1.5">
+        <!-- Prominent Dr. Driving POV Camera Button -->
+        <button id="btn-camera" type="button" title="Switch Camera POV (Key: V)" class="dr-pov-btn px-3 py-1.5 rounded-xl text-xs font-extrabold text-white transition flex items-center gap-1.5 cursor-pointer">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+            <circle cx="12" cy="13" r="4"/>
+          </svg>
+          <span>POV: <span id="camera-label">Driver</span></span>
+        </button>
+
+        <div class="dr-panel flex items-center gap-1 rounded-xl px-1.5 py-1">
+          <button id="btn-coach-toggle" type="button" class="px-2 py-1 rounded-lg border text-[11px] font-bold transition bg-emerald-500/20 border-emerald-400/50 text-emerald-200 flex items-center gap-1">
+            <span id="coach-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span id="coach-label">Coach</span>
+          </button>
+
+          <button id="btn-watch-demo" type="button" title="Watch Perfect Pass AI Demo with Live Tips" class="px-2 py-1 rounded-lg bg-violet-500/25 hover:bg-violet-500/40 border border-violet-400/60 text-[11px] font-bold text-violet-200 transition flex items-center gap-1">
+            <span id="demo-btn-label">Watch Demo</span>
+          </button>
+
+          <button id="btn-jump-reverse" type="button" title="Jump to Reverse Bay" class="px-2 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-[11px] font-bold text-amber-200 transition">
+            Reverse Bay
+          </button>
+
+          <button id="btn-open-setup" type="button" class="px-2 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-white/15 text-[11px] font-bold text-slate-200 transition">
+            Setup
+          </button>
+
+          <button id="btn-reset" type="button" title="Reset Car" class="p-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-white/15 text-white transition active:scale-95">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+              <path d="M3 3v5h5"/>
+            </svg>
+          </button>
+
+          <button id="btn-mute" type="button" title="Toggle Sound" class="p-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-white/15 text-slate-200 transition">
+            <svg id="icon-sound-on" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+            </svg>
+            <svg id="icon-sound-off" class="w-3.5 h-3.5 hidden text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+              <line x1="23" y1="9" x2="17" y2="15"/>
+              <line x1="17" y1="9" x2="23" y2="15"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Coach Live Prompt Pill -->
+    <div class="max-w-xl mx-auto mt-1.5 flex justify-center">
+      <div id="coach-banner" class="pointer-events-auto inline-flex items-center gap-2 bg-slate-950/80 backdrop-blur-md border border-sky-400/40 rounded-full px-3.5 py-1 shadow-lg">
+        <span id="coach-badge" class="px-1.5 py-0.5 rounded-full bg-sky-500/25 text-sky-300 text-[10px] font-extrabold uppercase tracking-wider shrink-0">Coach</span>
+        <p id="coach-prompt-text" class="text-[11px] sm:text-xs font-semibold text-white truncate">
+          Stage 1/2 (Drive D): Enter 280.5 cm Start Gate — prepare for 90° Right bend.
+        </p>
+      </div>
+    </div>
+
+    <!-- PERFECT PASS DEMO: ON-SCREEN TIPS & TRICKS CARD -->
+    <div id="demo-tip-card" class="hidden max-w-lg mx-auto mt-2 pointer-events-auto dr-panel rounded-2xl px-3.5 py-2.5 border-violet-400/60 shadow-2xl">
+      <div class="flex items-center justify-between gap-2 mb-1">
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 rounded-full bg-violet-500 text-white text-[9px] font-extrabold uppercase tracking-wider">Perfect Demo</span>
+          <span id="demo-tip-title" class="text-xs sm:text-sm font-extrabold text-amber-300">Tip 1: Half-Clutch Creep</span>
+        </div>
+        <button id="btn-stop-demo" type="button" class="px-2 py-0.5 rounded-lg bg-rose-500/25 hover:bg-rose-500/40 border border-rose-400/50 text-[10px] font-bold text-rose-200 transition">
+          Try Yourself
+        </button>
+      </div>
+      <p id="demo-tip-body" class="text-[11px] sm:text-xs text-slate-200 leading-relaxed">
+        Watch how the Alto 800 stays calm at ~4 km/h and hugs the inner curve slightly so the outer front bumper clears every pole cleanly.
+      </p>
+    </div>
+  </header>
+
+  <!-- ==================== SIMULATED ORVM SIDE MIRRORS (TOP CORNERS BELOW BAR) ==================== -->
+  <!-- Left ORVM -->
+  <div id="orvm-left-box" class="orvm-neutral fixed top-16 sm:top-[68px] left-2.5 sm:left-4 z-10 w-[124px] sm:w-[152px] rounded-2xl rounded-tr-md bg-slate-950/80 backdrop-blur-md border-2 p-1.5 pointer-events-none transition-colors shadow-xl">
+    <div class="flex items-center justify-between px-1 mb-1">
+      <span class="text-[9px] font-bold uppercase tracking-wider text-slate-200">L · ORVM</span>
+      <span id="orvm-left-status" class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">SAFE</span>
+    </div>
+    <canvas id="orvm-left-canvas" width="220" height="116" class="w-full h-[56px] sm:h-[68px] rounded-lg bg-slate-900 block"></canvas>
+    <div class="flex items-center justify-between px-1 mt-1">
+      <span class="text-[9px] text-slate-400">Gap</span>
+      <span id="orvm-left-gap" class="font-mono-num text-[10px] font-bold text-emerald-400">-- m</span>
+    </div>
+  </div>
+
+  <!-- Right ORVM -->
+  <div id="orvm-right-box" class="orvm-neutral fixed top-16 sm:top-[68px] right-2.5 sm:right-4 z-10 w-[124px] sm:w-[152px] rounded-2xl rounded-tl-md bg-slate-950/80 backdrop-blur-md border-2 p-1.5 pointer-events-none transition-colors shadow-xl">
+    <div class="flex items-center justify-between px-1 mb-1">
+      <span id="orvm-right-status" class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">SAFE</span>
+      <span class="text-[9px] font-bold uppercase tracking-wider text-slate-200">R · ORVM</span>
+    </div>
+    <canvas id="orvm-right-canvas" width="220" height="116" class="w-full h-[56px] sm:h-[68px] rounded-lg bg-slate-900 block"></canvas>
+    <div class="flex items-center justify-between px-1 mt-1">
+      <span class="text-[9px] text-slate-400">Gap</span>
+      <span id="orvm-right-gap" class="font-mono-num text-[10px] font-bold text-emerald-400">-- m</span>
+    </div>
+  </div>
+
+  <!-- ==================== DR. DRIVING INSPIRED COCKPIT CONTROLS ==================== -->
+
+  <!-- BOTTOM-LEFT: DR. DRIVING SPORT MATTE-BLACK ROTARY STEERING WHEEL -->
+  <div class="fixed bottom-3 left-3 sm:bottom-5 sm:left-6 z-20 flex flex-col items-center gap-1.5">
+    <div class="dr-panel flex items-center gap-1.5 rounded-full px-2.5 py-1">
+      <span id="steer-angle-readout" class="font-mono-num text-[11px] font-bold text-amber-300 min-w-[68px] text-center">0° CENTER</span>
+      <button id="btn-center-wheel" type="button" class="px-2 py-0.5 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 text-[10px] font-bold text-white transition">
+        Center
+      </button>
+    </div>
+
+    <div id="steering-wheel-area" class="touch-none-control relative w-36 h-36 sm:w-44 sm:h-44 rounded-full flex items-center justify-center cursor-grab active:cursor-grabbing">
+      <svg id="steering-wheel-svg" class="w-full h-full drop-shadow-[0_12px_24px_rgba(0,0,0,0.75)]" viewBox="0 0 220 220">
+        <defs>
+          <radialGradient id="drWheelRim" cx="50%" cy="50%" r="50%">
+            <stop offset="74%" stop-color="#181c24"/>
+            <stop offset="86%" stop-color="#3a414d"/>
+            <stop offset="94%" stop-color="#222730"/>
+            <stop offset="100%" stop-color="#0f1218"/>
+          </radialGradient>
+          <linearGradient id="altoWheelSilver" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#f1f5f9"/>
+            <stop offset="50%" stop-color="#cbd5e1"/>
+            <stop offset="100%" stop-color="#94a3b8"/>
+          </linearGradient>
+        </defs>
+        <circle cx="110" cy="110" r="93" fill="none" stroke="url(#drWheelRim)" stroke-width="22" />
+        <path d="M 105 17 A 93 93 0 0 1 115 17" fill="none" stroke="#94a3b8" stroke-width="16" opacity="0.55" />
+        <path d="M 24 94 L 78 96 L 84 126 L 26 118 Z" fill="#262c36" />
+        <path d="M 196 94 L 142 96 L 136 126 L 194 118 Z" fill="#262c36" />
+        <path d="M 94 152 L 126 152 L 122 194 L 98 194 Z" fill="#262c36" />
+        <path d="M 52 104 Q 72 152 110 156 Q 148 152 168 104 L 154 100 Q 138 140 110 144 Q 82 140 66 100 Z" fill="url(#altoWheelSilver)" stroke="#64748b" stroke-width="1.5" />
+        <rect x="97" y="158" width="26" height="16" rx="3" fill="url(#altoWheelSilver)" />
+        <path d="M 64 96 Q 110 74 156 96 Q 144 142 110 145 Q 76 142 64 96 Z" fill="#232933" stroke="#475569" stroke-width="2" />
+        <path d="M 119 99 L 102 106 L 118 115 L 101 123" fill="none" stroke="#f8fafc" stroke-width="5.5" stroke-linecap="square" stroke-linejoin="miter" />
+      </svg>
+    </div>
+  </div>
+
+  <!-- RIGHT-MIDDLE: DR. DRIVING AUTOMATIC CHROME-GATE GEAR SHIFTER (D / R) -->
+  <div class="fixed right-3 sm:right-6 top-1/2 -translate-y-1/2 z-20 flex flex-col items-center gap-1">
+    <button id="btn-gear-shifter" type="button" title="Switch Gear (D / R)" class="touch-none-control dr-panel relative w-14 h-32 sm:w-16 sm:h-36 rounded-2xl flex flex-col items-center justify-between py-2.5 cursor-pointer">
+      <!-- Chrome Shifter Slot -->
+      <div class="absolute top-4 bottom-4 left-1/2 -translate-x-1/2 w-3 rounded-full bg-black border border-slate-600 shadow-inner"></div>
+      <span class="relative z-10 text-[11px] font-black text-emerald-400">D</span>
+      <span class="relative z-10 text-[9px] font-bold text-slate-600">N</span>
+      <span class="relative z-10 text-[11px] font-black text-rose-400">R</span>
+      <!-- Sliding T-Handle Knob -->
+      <div id="gear-knob" class="gear-knob absolute left-1/2 -translate-x-1/2 top-2 w-12 h-11 sm:w-14 sm:h-12 rounded-xl bg-gradient-to-b from-slate-200 via-slate-400 to-slate-600 border-2 border-white shadow-2xl flex items-center justify-center" style="transform: translate(-50%, 66px);">
+        <span id="gear-knob-text" class="text-base sm:text-lg font-black text-slate-950">R</span>
+      </div>
+    </button>
+    <span id="gear-caption" class="text-[10px] font-extrabold uppercase tracking-wider bg-slate-950/85 text-rose-400 px-2 py-0.5 rounded-full border border-white/15">Reverse</span>
+  </div>
+
+  <!-- BOTTOM-RIGHT: DR. DRIVING DARK-RUBBER & CHROME BRAKE / ACCEL-CREEP PEDALS -->
+  <div class="fixed bottom-3 right-3 sm:bottom-5 sm:right-6 z-20 flex items-end gap-3 sm:gap-4">
+    <!-- Brake Pedal (Dr. Driving Wide Rubber Pad) -->
+    <button id="btn-brake" type="button" aria-label="Brake Pedal" class="touch-none-control pedal-metal flex flex-col items-center gap-1 bg-transparent border-0 p-0 cursor-pointer">
+      <svg class="w-20 h-16 sm:w-24 sm:h-20" viewBox="0 0 110 86">
+        <defs>
+          <linearGradient id="drBrakePad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#334155"/>
+            <stop offset="100%" stop-color="#0f172a"/>
+          </linearGradient>
+        </defs>
+        <rect x="4" y="6" width="102" height="74" rx="12" fill="url(#drBrakePad)" stroke="#ef4444" stroke-width="3" />
+        <g fill="#64748b">
+          <rect x="16" y="18" width="78" height="7" rx="3.5" />
+          <rect x="16" y="32" width="78" height="7" rx="3.5" />
+          <rect x="16" y="46" width="78" height="7" rx="3.5" />
+          <rect x="16" y="60" width="78" height="7" rx="3.5" />
+        </g>
+      </svg>
+      <span class="text-[10px] font-extrabold uppercase tracking-wider bg-slate-950/85 text-rose-400 px-2.5 py-0.5 rounded-full border border-rose-500/40">Brake</span>
+    </button>
+
+    <!-- Gas / Creep Pedal (Dr. Driving Tall Rubber-Ribbed Pad) -->
+    <button id="btn-creep" type="button" aria-label="Creep Clutch Pedal" class="touch-none-control pedal-metal flex flex-col items-center gap-1 bg-transparent border-0 p-0 cursor-pointer">
+      <svg class="w-16 h-28 sm:w-20 sm:h-36" viewBox="0 0 80 150">
+        <rect x="6" y="6" width="68" height="138" rx="12" fill="url(#drBrakePad)" stroke="#10b981" stroke-width="3" />
+        <g fill="#94a3b8">
+          <rect x="18" y="20" width="44" height="7" rx="3.5" />
+          <rect x="18" y="36" width="44" height="7" rx="3.5" />
+          <rect x="18" y="52" width="44" height="7" rx="3.5" />
+          <rect x="18" y="68" width="44" height="7" rx="3.5" />
+          <rect x="18" y="84" width="44" height="7" rx="3.5" />
+          <rect x="18" y="100" width="44" height="7" rx="3.5" />
+          <rect x="18" y="116" width="44" height="7" rx="3.5" />
+        </g>
+      </svg>
+      <span id="creep-label" class="text-[10px] font-extrabold uppercase tracking-wider bg-slate-950/85 text-emerald-400 px-2.5 py-0.5 rounded-full border border-emerald-500/40">Creep (D)</span>
+    </button>
+  </div>
+
+  <!-- BOTTOM-CENTER: SUBTLE KEYBOARD & PROGRESS PILL (DESKTOP ONLY) -->
+  <div class="fixed bottom-3 left-1/2 -translate-x-1/2 z-10 hidden md:flex items-center gap-3 bg-slate-950/70 backdrop-blur-md border border-white/10 rounded-full px-3.5 py-1 text-[11px] text-slate-300 pointer-events-none">
+    <span><strong class="text-white">A/D</strong> or <strong class="text-white">←/→</strong> Steer</span>
+    <span class="text-slate-600">·</span>
+    <span><strong class="text-white">↑/↓</strong> Fwd/Rev</span>
+    <span class="text-slate-600">·</span>
+    <span><strong class="text-white">Space</strong> Brake</span>
+    <span class="text-slate-600">·</span>
+    <span><strong class="text-white">C</strong> Center</span>
+    <span class="text-slate-600">·</span>
+    <span><strong class="text-white">V</strong> POV</span>
+    <span class="text-slate-600">·</span>
+    <span>Progress <strong id="hud-progress" class="font-mono-num text-sky-400">0%</strong></span>
+  </div>
+
+  <!-- ==================== PRACTICE GROUND SETUP MODAL ==================== -->
+  <div id="setup-modal" class="hidden fixed inset-0 z-40 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-6">
+    <div class="w-full max-w-4xl max-h-[90vh] overflow-y-auto bg-slate-900 border border-slate-700 rounded-2xl p-4 sm:p-6 shadow-2xl">
+      <div class="flex items-start justify-between gap-3 pb-4 border-b border-slate-800">
+        <div>
+          <h2 class="text-lg sm:text-xl font-extrabold text-white">Practice Ground Setup Guide</h2>
+          <p class="text-xs sm:text-sm text-slate-400 mt-0.5">
+            Build an exact real-world S-track in any open ground using 16–20 weighted water bottles &amp; sticks.
+          </p>
+        </div>
+        <button id="btn-close-setup" type="button" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Width Selector -->
+      <div class="flex flex-wrap items-center justify-between gap-3 mt-4">
+        <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Select Lane Width:</span>
+        <div class="flex bg-slate-950 p-1 rounded-xl border border-slate-800 gap-1">
+          <button type="button" data-setup-width="12.5" class="setup-width-btn px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-300 hover:text-white">12.5 ft (MoRTH)</button>
+          <button type="button" data-setup-width="13.5" class="setup-width-btn px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-300 hover:text-white">13.5 ft</button>
+          <button type="button" data-setup-width="15" class="setup-width-btn px-3 py-1.5 rounded-lg text-xs font-bold transition bg-orange-500 text-white shadow">15 ft (Kashmir)</button>
+        </div>
+      </div>
+
+      <!-- Calculated Metrics -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-4">
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
+          <div class="text-[11px] text-slate-400">Lane Width</div>
+          <div id="calc-lane-width" class="font-mono-num text-sm sm:text-base font-bold text-orange-400 mt-0.5">15.0 ft (4.6 m)</div>
+        </div>
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
+          <div class="text-[11px] text-slate-400">Inner / Outer Radius</div>
+          <div id="calc-radii" class="font-mono-num text-sm sm:text-base font-bold text-sky-400 mt-0.5">16.4 / 31.4 ft</div>
+        </div>
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
+          <div class="text-[11px] text-slate-400">Weighted Bottles</div>
+          <div id="calc-bottles" class="font-mono-num text-sm sm:text-base font-bold text-emerald-400 mt-0.5">18 bottles</div>
+        </div>
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
+          <div class="text-[11px] text-slate-400">Min Ground Area</div>
+          <div id="calc-ground" class="font-mono-num text-sm sm:text-base font-bold text-white mt-0.5">50 × 82 ft</div>
+        </div>
+      </div>
+
+      <!-- Blueprint + Steps -->
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-4 mt-5">
+        <div class="md:col-span-5 bg-slate-950 border border-slate-800 rounded-2xl p-4 flex flex-col items-center justify-center">
+          <div class="w-full flex items-center justify-between mb-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Field Blueprint</span>
+            <span id="calc-preset-tag" class="text-[11px] font-semibold text-orange-300">RTO Kashmir Spec</span>
+          </div>
+          <svg viewBox="0 0 260 300" class="w-full max-w-[230px] h-auto">
+            <rect x="8" y="8" width="244" height="284" rx="12" fill="#0f172a" stroke="#1e293b" stroke-width="1.5" />
+            <path d="M 155 30 L 155 68 C 155 120 105 135 105 188 L 105 270" fill="none" stroke="#1e293b" stroke-width="44" />
+            <path d="M 155 30 L 155 68 C 155 120 105 135 105 188 L 105 270" fill="none" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="5 5" opacity="0.8" />
+            <g fill="#f97316" stroke="#fff" stroke-width="1">
+              <circle cx="133" cy="34" r="3.5" /><circle cx="177" cy="34" r="3.5" />
+              <circle cx="133" cy="64" r="3.5" /><circle cx="177" cy="64" r="3.5" />
+              <circle cx="126" cy="96" r="3.5" /><circle cx="172" cy="104" r="3.5" />
+              <circle cx="109" cy="126" r="3.5" /><circle cx="154" cy="138" r="3.5" />
+              <circle cx="91" cy="156" r="3.5" /><circle cx="135" cy="170" r="3.5" />
+              <circle cx="83" cy="190" r="3.5" /><circle cx="127" cy="198" r="3.5" />
+              <circle cx="83" cy="228" r="3.5" /><circle cx="127" cy="228" r="3.5" />
+              <circle cx="83" cy="264" r="3.5" /><circle cx="127" cy="264" r="3.5" />
+            </g>
+            <text x="155" y="22" text-anchor="middle" fill="#34d399" font-size="9.5" font-weight="700">START GATE (REVERSE ↓)</text>
+            <text x="105" y="286" text-anchor="middle" fill="#fbbf24" font-size="9.5" font-weight="700">FINISH GATE</text>
+            <line x1="133" y1="50" x2="177" y2="50" stroke="#f97316" stroke-width="1.5" />
+            <text id="svg-width-label" x="184" y="53" fill="#fdba74" font-size="9.5" font-weight="700">15.0 ft</text>
+            <text x="18" y="150" fill="#94a3b8" font-size="9">Spacing:</text>
+            <text id="svg-spacing-val" x="18" y="163" fill="#f1f5f9" font-size="9.5" font-weight="700">~6.5 ft</text>
+          </svg>
+        </div>
+
+        <div class="md:col-span-7 space-y-2.5">
+          <ol id="setup-steps-list" class="space-y-2 text-xs text-slate-300"></ol>
+          <div class="rounded-xl bg-amber-500/10 border border-amber-500/30 p-3 text-xs text-amber-200 leading-relaxed">
+            <strong class="text-amber-300">Mirror Visibility Tip:</strong> Tape a 3.5–4 ft stick inside each sand-weighted bottle with a bright cloth/ribbon at the top so you can clearly spot the poles in your Left &amp; Right ORVMs.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PASS / FAIL SUMMARY MODAL ==================== -->
+  <div id="result-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-slate-900 border border-slate-700 rounded-2xl p-5 sm:p-6 shadow-2xl">
+      <div class="flex items-center gap-3 mb-3">
+        <div id="modal-icon-wrap" class="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0"></div>
+        <div>
+          <h3 id="modal-title" class="text-lg font-extrabold text-white">Test Result</h3>
+          <p id="modal-subtitle" class="text-xs text-slate-400">RTO Kashmir S-Track</p>
+        </div>
+      </div>
+      <p id="modal-message" class="text-sm text-slate-200 bg-slate-950 border border-slate-800 rounded-xl p-3 mb-4 leading-relaxed"></p>
+      <div class="grid grid-cols-3 gap-2 mb-5 text-center">
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5">
+          <div class="text-[10px] uppercase text-slate-400">Time</div>
+          <div id="modal-time" class="font-mono-num text-sm font-bold text-white mt-0.5">00:00.0</div>
+        </div>
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5">
+          <div class="text-[10px] uppercase text-slate-400">Cone Hits</div>
+          <div id="modal-hits" class="font-mono-num text-sm font-bold text-emerald-400 mt-0.5">0</div>
+        </div>
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5">
+          <div class="text-[10px] uppercase text-slate-400">Mode</div>
+          <div id="modal-mode" class="text-xs font-bold text-sky-300 mt-1">Coach</div>
+        </div>
+      </div>
+      <div class="flex flex-col gap-2">
+        <button id="btn-modal-demo" type="button" class="w-full py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 border border-violet-400/60 text-white text-sm font-extrabold transition shadow-lg">
+          ▶ Watch Perfect Pass Demo (Tips &amp; Tricks)
+        </button>
+        <div class="flex gap-2.5">
+          <button id="btn-modal-retry" type="button" class="flex-1 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-400 text-white text-sm font-bold transition">
+            Retry Run
+          </button>
+          <button id="btn-modal-continue" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-sm font-semibold transition">
+            Keep Practicing
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. REAL-WORLD CONSTANTS & TRACK PRESETS (METERS)
+      // =========================================================================
+      // Exact Maruti Suzuki Alto 800 Dimensions (3,445 mm x 1,490 mm, Wheelbase 2,360 mm)
+      const VEHICLE = {
+        name: 'Suzuki Alto 800',
+        length: 3.445,
+        width: 1.49,
+        wheelbase: 2.36,
+        rearOverhang: 0.505,
+        frontOverhang: 0.58, // 0.505 + 2.360 + 0.580 = 3.445m
+        maxSteerDeg: 35,
+        maxSteerRad: (35 * Math.PI) / 180,
+        maxCreepSpeed: 1.2, // m/s (~4.3 km/h half-clutch creep)
+        accel: 1.8,
+        coastDecel: 2.4,
+        brakeDecel: 5.8
+      };
+
+      const PRESETS = {
+        anantnag: {
+          id: 'anantnag',
+          name: 'RTO Anantnag Blueprint (280.5 / 331.5 / 561 cm)',
+          type: 'anantnag',
+          laneWidth: 3.315,
+          startWidth: 2.805,
+          trackLength: 52.96,
+          innerRadius: 2.805,
+          outerRadius: 6.12,
+          coneSpacing: 1.5,
+          gateLength: 4.5
+        },
+        kashmir: {
+          id: 'kashmir',
+          name: 'RTO Kashmir (Manual Cones)',
+          laneWidth: 4.6,
+          trackLength: 25.0,
+          innerRadius: 5.0,
+          outerRadius: 9.6,
+          coneSpacing: 2.0,
+          gateLength: 4.0
+        },
+        morth: {
+          id: 'morth',
+          name: 'MoRTH / ADTT Standard',
+          laneWidth: 3.8,
+          trackLength: 25.0,
+          innerRadius: 5.0,
+          outerRadius: 8.8,
+          coneSpacing: 1.8,
+          gateLength: 4.5
+        },
+        tight: {
+          id: 'tight',
+          name: 'Extra-Tight Practice Mode',
+          laneWidth: 3.5,
+          trackLength: 25.0,
+          innerRadius: 5.0,
+          outerRadius: 8.5,
+          coneSpacing: 1.8,
+          gateLength: 4.5
+        }
+      };
+
+      const CONE_RADIUS = 0.14; // meters
+
+      // =========================================================================
+      // 2. AUDIO SYNTHESIZER (WEB AUDIO API)
+      // =========================================================================
+      let audioCtx = null;
+      let isMuted = false;
+
+      function ensureAudio() {
+        if (isMuted) return null;
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(function () {});
+        }
+        return audioCtx;
+      }
+
+      function playTone(freq, dur, type, vol, slide) {
+        const ac = ensureAudio();
+        if (!ac) return;
+        try {
+          const osc = ac.createOscillator();
+          const g = ac.createGain();
+          osc.type = type || 'sine';
+          osc.frequency.setValueAtTime(freq, ac.currentTime);
+          if (slide) osc.frequency.exponentialRampToValueAtTime(slide, ac.currentTime + dur);
+          g.gain.setValueAtTime(vol || 0.1, ac.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur);
+          osc.connect(g);
+          g.connect(ac.destination);
+          osc.start();
+          osc.stop(ac.currentTime + dur);
+        } catch (e) {}
+      }
+
+      function playConeHitSound() {
+        playTone(150, 0.22, 'sawtooth', 0.18, 52);
+        setTimeout(function () { playTone(105, 0.18, 'square', 0.12, 46); }, 60);
+      }
+
+      function playPassSound() {
+        playTone(523.25, 0.14, 'triangle', 0.14);
+        setTimeout(function () { playTone(659.25, 0.14, 'triangle', 0.14); }, 110);
+        setTimeout(function () { playTone(783.99, 0.28, 'triangle', 0.16); }, 220);
+      }
+
+      function playClickSound() {
+        playTone(430, 0.04, 'sine', 0.05);
+      }
+      let lastBeepTime = 0;
+      function maybePlayProximityBeep(minDist) {
+        if (minDist >= 0.24 || Math.abs(state.car.velocity) < 0.08) return;
+        const now = performance.now();
+        const interval = minDist < 0.14 ? 200 : 420;
+        if (now - lastBeepTime > interval) {
+          lastBeepTime = now;
+          playTone(minDist < 0.14 ? 1280 : 940, 0.06, 'sine', 0.045);
+        }
+      }
+
+      // =========================================================================
+      // 3. S-TRACK GEOMETRY (2D WORLD: X = right, Z = down-track)
+      // =========================================================================
+      function buildAnantnagTrack(preset) {
+        // Exact RTO S-Curve Blueprint Dimensions:
+        // Start Gate A-B: 280.5 cm (2.805 m)
+        // Curve Lane Width: 331.5 cm (3.315 m)
+        // Inner Diameter of Both Loops: 561 cm (5.61 m -> R_in = 2.805 m, R_center = 4.4625 m)
+        const wStart = 2.805;
+        const wCurve = 3.315;
+        const rIn = 2.805;
+        const rC = rIn + wCurve / 2; // 4.4625 m
+
+        const segs = [
+          { type: 'line', len: 4.5, w0: wStart, w1: wCurve, phase: 'start_gate', cdir: 0 },
+          { type: 'arc', r: rC, deg: 90, w0: wCurve, w1: wCurve, phase: 'right_90', cdir: 1 },
+          { type: 'line', len: 1.2, w0: wCurve, w1: wCurve, phase: 'mid_straight', cdir: 0 },
+          { type: 'arc', r: rC, deg: -180, w0: wCurve, w1: wCurve, phase: 'left_s', cdir: -1 },
+          { type: 'line', len: 0.8, w0: wCurve, w1: wCurve, phase: 'short_straight', cdir: 0 },
+          { type: 'arc', r: rC, deg: 90, w0: wCurve, w1: wCurve, phase: 'u_hook', cdir: 1 },
+          { type: 'line', len: 2.2, w0: wCurve, w1: wCurve, phase: 'u_hook', cdir: 0 },
+          { type: 'arc', r: rC, deg: 180, w0: wCurve, w1: wCurve, phase: 'u_hook', cdir: 1 },
+          { type: 'line', len: 2.2, w0: wCurve, w1: wStart, phase: 'reverse_box', cdir: 0 }
+        ];
+
+        let x = 0, z = 0, h = -Math.PI / 2, sTot = 0;
+        const centerline = [];
+        const leftEdge = [];
+        const rightEdge = [];
+
+        function pushSample(px, pz, ph, ps, w, phase, cdir) {
+          const lx = Math.sin(ph);
+          const lz = -Math.cos(ph);
+          const hw = w / 2;
+          centerline.push({ x: px, z: pz, h: ph, s: ps, phase: phase, cdir: cdir || 0 });
+          leftEdge.push({ x: px + lx * hw, z: pz + lz * hw });
+          rightEdge.push({ x: px - lx * hw, z: pz - lz * hw });
+        }
+
+        pushSample(x, z, h, 0, wStart, 'start_gate', 0);
+        segs.forEach(function (seg) {
+          if (seg.type === 'line') {
+            const n = Math.max(6, Math.round(seg.len * 4));
+            const ds = seg.len / n;
+            for (let i = 1; i <= n; i++) {
+              const t = i / n;
+              x += Math.cos(h) * ds;
+              z += Math.sin(h) * ds;
+              sTot += ds;
+              pushSample(x, z, h, sTot, seg.w0 + (seg.w1 - seg.w0) * t, seg.phase, seg.cdir);
+            }
+          } else {
+            const rad = (seg.deg * Math.PI) / 180;
+            const len = Math.abs(rad) * seg.r;
+            const n = Math.max(12, Math.round(len * 4));
+            const dh = rad / n;
+            const ds = len / n;
+            for (let i = 1; i <= n; i++) {
+              const t = i / n;
+              h += dh * 0.5;
+              x += Math.cos(h) * ds;
+              z += Math.sin(h) * ds;
+              h += dh * 0.5;
+              sTot += ds;
+              pushSample(x, z, h, sTot, seg.w0 + (seg.w1 - seg.w0) * t, seg.phase, seg.cdir);
+            }
+          }
+        });
+
+        function placeCones(pts, side, spacing) {
+          const out = [];
+          let accum = 0, lastDist = 0;
+          out.push({ x: pts[0].x, z: pts[0].z, side: side, hit: false, hitAngle: 0, mesh: null });
+          for (let i = 1; i < pts.length; i++) {
+            const seg = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z);
+            accum += seg;
+            if (accum - lastDist >= spacing) {
+              out.push({ x: pts[i].x, z: pts[i].z, side: side, hit: false, hitAngle: 0, mesh: null });
+              lastDist = accum;
+            }
+          }
+          const lastPt = pts[pts.length - 1];
+          out.push({ x: lastPt.x, z: lastPt.z, side: side, hit: false, hitAngle: 0, mesh: null });
+          return out;
+        }
+
+        const cones = placeCones(leftEdge, 'left', preset.coneSpacing)
+          .concat(placeCones(rightEdge, 'right', preset.coneSpacing));
+
+        let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+        leftEdge.concat(rightEdge).forEach(function (p) {
+          if (p.x < minX) minX = p.x; if (p.x > maxX) maxX = p.x;
+          if (p.z < minZ) minZ = p.z; if (p.z > maxZ) maxZ = p.z;
+        });
+
+        const endPt = centerline[centerline.length - 1];
+        const infPt = centerline[Math.floor(centerline.length * 0.52)];
+
+        return {
+          preset: preset,
+          isAnantnag: true,
+          s1: 4.5, s2: sTot * 0.52, s3: sTot * 0.88, sTotal: sTot,
+          inflection: { x: infPt.x, z: infPt.z },
+          startPoint: { x: 0, z: 0, h: -Math.PI / 2 },
+          exitEnd: { x: endPt.x, z: endPt.z, h: endPt.h },
+          centerline: centerline,
+          leftEdge: leftEdge,
+          rightEdge: rightEdge,
+          cones: cones,
+          bounds: { minX: minX, maxX: maxX, minZ: minZ, maxZ: maxZ },
+          center: { x: (minX + maxX) / 2, z: (minZ + maxZ) / 2 }
+        };
+      }
+
+      function buildTrack(preset) {
+        if (preset.type === 'anantnag') return buildAnantnagTrack(preset);
+        const W = preset.laneWidth;
+        const halfW = W / 2;
+        const Rc = (preset.innerRadius + preset.outerRadius) / 2;
+        const Lgate = preset.gateLength;
+        const theta = (preset.trackLength - 2 * Lgate) / (2 * Rc);
+
+        const c1x = -Rc;
+        const c1z = Lgate;
+        const infX = c1x + Rc * Math.cos(theta);
+        const infZ = c1z + Rc * Math.sin(theta);
+        const c2x = infX + Rc * Math.cos(theta);
+        const c2z = infZ + Rc * Math.sin(theta);
+        const exitStartX = c2x - Rc;
+        const exitStartZ = c2z;
+        const exitEndX = exitStartX;
+        const exitEndZ = exitStartZ + Lgate;
+
+        const arcLen = Rc * theta;
+        const s1 = Lgate;
+        const s2 = s1 + arcLen;
+        const s3 = s2 + arcLen;
+        const sTotal = preset.trackLength;
+
+        function sampleCenterline(s) {
+          const sc = Math.max(0, Math.min(sTotal, s));
+          if (sc <= s1) {
+            return { x: 0, z: sc, nx: -1, nz: 0, phase: 'entry' };
+          } else if (sc <= s2) {
+            const a = (sc - s1) / Rc;
+            return {
+              x: c1x + Rc * Math.cos(a),
+              z: c1z + Rc * Math.sin(a),
+              nx: -Math.cos(a),
+              nz: -Math.sin(a),
+              phase: 'curve1'
+            };
+          } else if (sc <= s3) {
+            const b = theta - (sc - s2) / Rc;
+            return {
+              x: c2x - Rc * Math.cos(b),
+              z: c2z - Rc * Math.sin(b),
+              nx: -Math.cos(b),
+              nz: -Math.sin(b),
+              phase: 'curve2'
+            };
+          } else {
+            return { x: exitStartX, z: exitStartZ + (sc - s3), nx: -1, nz: 0, phase: 'exit' };
+          }
+        }
+
+        const centerline = [];
+        const leftEdge = [];
+        const rightEdge = [];
+        const steps = 160;
+        for (let i = 0; i <= steps; i++) {
+          const s = (i / steps) * sTotal;
+          const pt = sampleCenterline(s);
+          centerline.push({ x: pt.x, z: pt.z, s: s, phase: pt.phase });
+          leftEdge.push({ x: pt.x + pt.nx * halfW, z: pt.z + pt.nz * halfW });
+          rightEdge.push({ x: pt.x - pt.nx * halfW, z: pt.z - pt.nz * halfW });
+        }
+
+        function placeCones(pts, side, spacing) {
+          const out = [];
+          let accum = 0;
+          out.push({ x: pts[0].x, z: pts[0].z, side: side, hit: false, hitAngle: 0, mesh: null });
+          let lastDist = 0;
+          for (let i = 1; i < pts.length; i++) {
+            const seg = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z);
+            accum += seg;
+            if (accum - lastDist >= spacing) {
+              out.push({ x: pts[i].x, z: pts[i].z, side: side, hit: false, hitAngle: 0, mesh: null });
+              lastDist = accum;
+            }
+          }
+          const lastPt = pts[pts.length - 1];
+          const prev = out[out.length - 1];
+          if (Math.hypot(lastPt.x - prev.x, lastPt.z - prev.z) > spacing * 0.45) {
+            out.push({ x: lastPt.x, z: lastPt.z, side: side, hit: false, hitAngle: 0, mesh: null });
+          } else {
+            prev.x = lastPt.x;
+            prev.z = lastPt.z;
+          }
+          return out;
+        }
+
+        const cones = placeCones(leftEdge, 'left', preset.coneSpacing)
+          .concat(placeCones(rightEdge, 'right', preset.coneSpacing));
+
+        let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+        leftEdge.concat(rightEdge).forEach(function (p) {
+          if (p.x < minX) minX = p.x;
+          if (p.x > maxX) maxX = p.x;
+          if (p.z < minZ) minZ = p.z;
+          if (p.z > maxZ) maxZ = p.z;
+        });
+
+        return {
+          preset: preset,
+          Rc: Rc,
+          theta: theta,
+          s1: s1,
+          s2: s2,
+          s3: s3,
+          sTotal: sTotal,
+          inflection: { x: infX, z: infZ },
+          exitEnd: { x: exitEndX, z: exitEndZ },
+          centerline: centerline,
+          leftEdge: leftEdge,
+          rightEdge: rightEdge,
+          cones: cones,
+          center: { x: (minX + maxX) / 2, z: (minZ + maxZ) / 2 }
+        };
+      }
+
+      // =========================================================================
+      // 4. STATE
+      // =========================================================================
+      const state = {
+        presetId: 'anantnag',
+        track: null,
+        coachMode: true,
+        demoMode: false,
+        cameraMode: 0, // 0: 3D Chase, 1: Top-Down 3D (like 40792.jpg), 2: Full Track Overview
+        car: {
+          rx: 0,
+          rz: 2.8,
+          heading: -Math.PI / 2, // In (x, z) plane: -PI/2 means nose points toward -Z (away from S-track)
+          steerAngle: 0,
+          velocity: 0,
+          gear: 'R',
+          braking: false,
+          creeping: false,
+          wheelSpin: 0,
+          pitch: 0,
+          roll: 0,
+          glance: 0
+        },
+        inputs: {
+          left: false,
+          right: false,
+          up: false,
+          down: false,
+          brake: false,
+          pedalCreep: false,
+          pedalBrake: false
+        },
+        run: {
+          started: false,
+          finished: false,
+          failedModalShown: false,
+          elapsed: 0,
+          coneHits: 0,
+          lastHitCorner: '',
+          progress: 0,
+          stage: 1 // 1 = Forward to Reverse Box (Anantnag), 2 = Reverse back to Start
+        },
+        orvm: {
+          leftDist: 9.9,
+          rightDist: 9.9,
+          leftCone: null,
+          rightCone: null
+        }
+      };
+
+      const CAMERA_MODES = ['Driver', 'Bonnet', '3D Chase', 'Top-Down', 'Overview'];
+
+      // =========================================================================
+      // 5. PROCEDURAL TEXTURES FOR 3D WORLD (CONCRETE YARD, ASPHALT, HAZARD STRIPES)
+      // =========================================================================
+      function makeConcreteTexture() {
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 512;
+        const g = c.getContext('2d');
+        // Warm sunlit sandy concrete matching 40793.jpg & 40792.jpg
+        g.fillStyle = '#c8beaa';
+        g.fillRect(0, 0, 512, 512);
+        for (let i = 0; i < 9500; i++) {
+          const x = Math.random() * 512;
+          const y = Math.random() * 512;
+          const r = Math.random() * 3.5 + 0.6;
+          const shade = Math.random() > 0.5 ? 'rgba(95, 86, 70, 0.14)' : 'rgba(248, 244, 232, 0.16)';
+          g.fillStyle = shade;
+          g.fillRect(x, y, r, r);
+        }
+        // Subtle expansion joint grid
+        g.strokeStyle = 'rgba(70, 62, 50, 0.16)';
+        g.lineWidth = 2;
+        g.strokeRect(1, 1, 510, 510);
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(20, 20);
+        return tex;
+      }
+
+      function makeAsphaltTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 256;
+        const g = c.getContext('2d');
+        g.fillStyle = '#2d333b';
+        g.fillRect(0, 0, 256, 256);
+        // Subtle worn dual tire tracks down the lane
+        g.fillStyle = 'rgba(18, 22, 28, 0.28)';
+        g.fillRect(58, 0, 42, 256);
+        g.fillRect(156, 0, 42, 256);
+        // Fine tarmac aggregate speckle
+        for (let i = 0; i < 7500; i++) {
+          const x = Math.random() * 256;
+          const y = Math.random() * 256;
+          g.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.16)';
+          g.fillRect(x, y, 1.8, 1.8);
+        }
+        // Subtle painted yellow/white curb edges on outer 6px
+        g.fillStyle = 'rgba(248, 250, 252, 0.85)';
+        g.fillRect(0, 0, 5, 256);
+        g.fillRect(251, 0, 5, 256);
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(1, 14);
+        return tex;
+      }
+
+      function makeHazardTexture() {
+        const c = document.createElement('canvas');
+        c.width = 128; c.height = 128;
+        const g = c.getContext('2d');
+        g.fillStyle = '#eab308';
+        g.fillRect(0, 0, 128, 128);
+        g.fillStyle = '#111827';
+        for (let i = -128; i < 256; i += 32) {
+          g.beginPath();
+          g.moveTo(i, 0);
+          g.lineTo(i + 16, 0);
+          g.lineTo(i - 48, 128);
+          g.lineTo(i - 64, 128);
+          g.closePath();
+          g.fill();
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(2, 1);
+        return tex;
+      }
+
+      function makeContainerTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 128;
+        const g = c.getContext('2d');
+        g.fillStyle = '#15803d';
+        g.fillRect(0, 0, 256, 128);
+        for (let x = 0; x < 256; x += 12) {
+          g.fillStyle = 'rgba(0,0,0,0.22)';
+          g.fillRect(x, 8, 5, 112);
+          g.fillStyle = 'rgba(255,255,255,0.1)';
+          g.fillRect(x + 5, 8, 2, 112);
+        }
+        g.strokeStyle = '#14532d';
+        g.lineWidth = 8;
+        g.strokeRect(4, 4, 248, 120);
+        return new THREE.CanvasTexture(c);
+      }
+
+      // =========================================================================
+      // 6. THREE.JS 3D SCENE SETUP
+      // =========================================================================
+      const viewportEl = document.getElementById('viewport-3d');
+      const scene = new THREE.Scene();
+      // Realistic Kashmir daylight sky dome with distant mountain silhouette
+      function makeSkyTexture() {
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 256;
+        const g = c.getContext('2d');
+        const grad = g.createLinearGradient(0, 0, 0, 256);
+        grad.addColorStop(0.0, '#1e5fa8');
+        grad.addColorStop(0.42, '#60a5fa');
+        grad.addColorStop(0.68, '#bae6fd');
+        grad.addColorStop(0.84, '#e2e8f0');
+        grad.addColorStop(1.0, '#cbd5e1');
+        g.fillStyle = grad;
+        g.fillRect(0, 0, 512, 256);
+        // Soft daylight clouds
+        g.fillStyle = 'rgba(255, 255, 255, 0.38)';
+        for (let i = 0; i < 22; i++) {
+          const cx = (i * 47) % 512;
+          const cy = 42 + ((i * 29) % 68);
+          g.beginPath();
+          g.ellipse(cx, cy, 34 + (i % 4) * 14, 10 + (i % 3) * 4, 0, 0, Math.PI * 2);
+          g.fill();
+        }
+        // Distant Pir Panjal / Kashmir valley mountain ridge near horizon
+        g.fillStyle = '#64748b';
+        g.beginPath();
+        g.moveTo(0, 178);
+        for (let x = 0; x <= 512; x += 16) {
+          const peak = Math.sin(x * 0.032) * 18 + Math.cos(x * 0.075) * 9;
+          g.lineTo(x, 152 - Math.abs(peak));
+        }
+        g.lineTo(512, 185);
+        g.lineTo(0, 185);
+        g.closePath();
+        g.fill();
+        // Snow caps on upper ridge
+        g.fillStyle = 'rgba(248, 250, 252, 0.72)';
+        g.beginPath();
+        g.moveTo(0, 152);
+        for (let x = 0; x <= 512; x += 16) {
+          const peak = Math.sin(x * 0.032) * 18 + Math.cos(x * 0.075) * 9;
+          g.lineTo(x, 152 - Math.abs(peak));
+        }
+        g.lineTo(512, 160);
+        g.lineTo(0, 160);
+        g.closePath();
+        g.fill();
+        return new THREE.CanvasTexture(c);
+      }
+      const skyDome = new THREE.Mesh(
+        new THREE.SphereGeometry(120, 28, 18),
+        new THREE.MeshBasicMaterial({ map: makeSkyTexture(), side: THREE.BackSide, fog: false })
+      );
+      scene.add(skyDome);
+      scene.background = new THREE.Color(0xcbd5e1);
+      scene.fog = new THREE.Fog(0xd8e2ec, 48, 115);
+
+      const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.2, 180);
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.autoUpdate = false;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      viewportEl.appendChild(renderer.domElement);
+
+      // Real-time 60 FPS GPU-Direct 3D Optical Mirror Cameras (Zero CPU readPixels stalls!)
+      const MIRROR_W = 220;
+      const MIRROR_H = 116;
+      const leftMirrorCam = new THREE.PerspectiveCamera(46, MIRROR_W / MIRROR_H, 0.15, 75);
+      const rightMirrorCam = new THREE.PerspectiveCamera(46, MIRROR_W / MIRROR_H, 0.15, 75);
+      const IRVM_W = 220;
+      const IRVM_H = 64;
+      const centerMirrorCam = new THREE.PerspectiveCamera(48, IRVM_W / IRVM_H, 0.2, 75);
+
+      // Lighting (Warm sunlit outdoor RTO yard)
+      const hemiLight = new THREE.HemisphereLight(0xfffbeb, 0x78716c, 0.85);
+      scene.add(hemiLight);
+
+      const sunLight = new THREE.DirectionalLight(0xfff7ed, 1.05);
+      sunLight.position.set(18, 32, -12);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.width = 2048;
+      sunLight.shadow.mapSize.height = 2048;
+      sunLight.shadow.camera.near = 5;
+      sunLight.shadow.camera.far = 80;
+      const dShadow = 26;
+      sunLight.shadow.camera.left = -dShadow;
+      sunLight.shadow.camera.right = dShadow;
+      sunLight.shadow.camera.top = dShadow;
+      sunLight.shadow.camera.bottom = -dShadow;
+      sunLight.shadow.bias = -0.0005;
+      scene.add(sunLight);
+
+      // Yard Ground Plane
+      const concreteTex = makeConcreteTexture();
+      const asphaltTex = makeAsphaltTexture();
+      const hazardTex = makeHazardTexture();
+      const containerTex = makeContainerTexture();
+
+      const groundMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(160, 160),
+        new THREE.MeshStandardMaterial({ map: concreteTex, roughness: 0.92, metalness: 0.04 })
+      );
+      groundMesh.rotation.x = -Math.PI / 2;
+      groundMesh.receiveShadow = true;
+      scene.add(groundMesh);
+
+      // Groups for dynamic track & coach visuals
+      const trackGroup = new THREE.Group();
+      const coachGroup = new THREE.Group();
+      const propsGroup = new THREE.Group();
+      scene.add(trackGroup);
+      scene.add(coachGroup);
+      scene.add(propsGroup);
+
+      // Build Background RTO Yard Props (Green Shipping Containers & Hazard Barriers — outside track)
+      function makeRtoSignTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 64;
+        const g = c.getContext('2d');
+        g.fillStyle = '#1e3a8a';
+        g.fillRect(0, 0, 256, 64);
+        g.strokeStyle = '#f8fafc'; g.lineWidth = 4;
+        g.strokeRect(4, 4, 248, 56);
+        g.fillStyle = '#ffffff'; g.font = 'bold 20px Inter, sans-serif'; g.textAlign = 'center';
+        g.fillText('RTO LMV TEST TRACK', 128, 32);
+        g.fillStyle = '#fde047'; g.font = 'bold 12px Inter, sans-serif';
+        g.fillText('KASHMIR · ANANTNAG', 128, 50);
+        return new THREE.CanvasTexture(c);
+      }
+      const rtoSignTex = makeRtoSignTexture();
+
+      function buildYardProps(bounds) {
+        while (propsGroup.children.length) propsGroup.remove(propsGroup.children[0]);
+        const b = bounds || { minX: -12, maxX: 8, minZ: -2, maxZ: 22 };
+        const midX = (b.minX + b.maxX) / 2;
+        const midZ = (b.minZ + b.maxZ) / 2;
+
+        // 1. RTO Examiner Canopy Booth near the Start Gate
+        const boothX = b.minX - 4.8;
+        const boothZ = b.maxZ - 2.0;
+        const postMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5, metalness: 0.5 });
+        const roofMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.45, metalness: 0.25 });
+        const deskMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.8 });
+
+        [[-1.6, -1.1], [1.6, -1.1], [-1.6, 1.1], [1.6, 1.1]].forEach(function (off) {
+          const p = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.6, 8), postMat);
+          p.position.set(boothX + off[0], 1.3, boothZ + off[1]);
+          p.castShadow = true;
+          propsGroup.add(p);
+        });
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.14, 2.7), roofMat);
+        roof.position.set(boothX, 2.65, boothZ);
+        roof.castShadow = true;
+        propsGroup.add(roof);
+
+        const signBoard = new THREE.Mesh(
+          new THREE.BoxGeometry(3.2, 0.72, 0.08),
+          new THREE.MeshBasicMaterial({ map: rtoSignTex })
+        );
+        signBoard.position.set(boothX, 2.95, boothZ + 1.32);
+        propsGroup.add(signBoard);
+
+        const desk = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.85, 0.75), deskMat);
+        desk.position.set(boothX, 0.425, boothZ);
+        desk.castShadow = true;
+        propsGroup.add(desk);
+
+        // 2. Realistic Kashmir Pine / Poplar Trees around the compound perimeter
+        const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.95 });
+        const pineMat1 = new THREE.MeshStandardMaterial({ color: 0x1e4620, roughness: 0.85 });
+        const pineMat2 = new THREE.MeshStandardMaterial({ color: 0x2d5a27, roughness: 0.85 });
+
+        function addPineTree(tx, tz, scale) {
+          const tg = new THREE.Group();
+          tg.position.set(tx, 0, tz);
+          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16 * scale, 0.24 * scale, 2.0 * scale, 7), trunkMat);
+          trunk.position.y = 1.0 * scale;
+          trunk.castShadow = true;
+          tg.add(trunk);
+          for (let k = 0; k < 3; k++) {
+            const cone = new THREE.Mesh(
+              new THREE.ConeGeometry((1.6 - k * 0.35) * scale, (2.2 - k * 0.2) * scale, 8),
+              k % 2 === 0 ? pineMat1 : pineMat2
+            );
+            cone.position.y = (2.4 + k * 1.25) * scale;
+            cone.castShadow = true;
+            tg.add(cone);
+          }
+          propsGroup.add(tg);
+        }
+
+        const treeSpots = [
+          [b.minX - 9, b.minZ - 6, 1.2], [b.minX - 11, midZ - 6, 1.35], [b.minX - 10, midZ + 4, 1.15],
+          [b.minX - 9, b.maxZ + 6, 1.25], [midX - 5, b.minZ - 9, 1.4], [midX + 4, b.minZ - 10, 1.3],
+          [b.maxX + 8, b.minZ - 7, 1.25], [b.maxX + 9, midZ - 4, 1.4], [b.maxX + 8.5, midZ + 6, 1.2],
+          [b.maxX + 9, b.maxZ + 5, 1.3]
+        ];
+        treeSpots.forEach(function (t) { addPineTree(t[0], t[1], t[2]); });
+
+        // 3. Yellow/Black Concrete Safety Curbs outside the compound corners
+        const hazardMat = new THREE.MeshStandardMaterial({ map: hazardTex, roughness: 0.65 });
+        const barrierSpots = [
+          { x: b.maxX + 4.2, z: b.maxZ + 1.5, ry: 0.25 },
+          { x: b.minX - 4.2, z: b.minZ - 4.5, ry: -0.2 },
+          { x: midX, z: b.minZ - 5.2, ry: Math.PI / 2 }
+        ];
+        barrierSpots.forEach(function (bp) {
+          const bm = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.72, 3.0), hazardMat);
+          bm.position.set(bp.x, 0.36, bp.z);
+          bm.rotation.y = bp.ry;
+          bm.castShadow = true;
+          bm.receiveShadow = true;
+          propsGroup.add(bm);
+        });
+      }
+
+      // =========================================================================
+      // 7. BUILD 3D COMPACT HATCHBACK (PIVOTING AROUND REAR AXLE AT LOCAL 0,0,0)
+      // =========================================================================
+      // In car local space: +X is FORWARD (nose), +Z is RIGHT, +Y is UP!
+      // Wait: let's verify rotation in Three.js!
+      // When car heading is `heading` in (x, z) plane:
+      // Forward vector in world = (cos(heading), 0, sin(heading))
+      // In Three.js, rotating a mesh around Y by `rotY = -heading` maps local +X (1,0,0) to (cos(heading), 0, sin(heading))!
+      // Let's verify: Ry(a) * (1, 0, 0) = (cos a, 0, -sin a). If a = -heading, then (cos(-h), 0, -sin(-h)) = (cos h, 0, sin h)! EXACT!
+      // And local +Z (0, 0, 1) maps to (sin a, 0, cos a) = (-sin h, 0, cos h), which is 90° clockwise (RIGHT) in (x, z) plane! EXACT!
+      const carGroup = new THREE.Group();
+      const carCabinGroup = new THREE.Group();
+      const carInteriorGroup = new THREE.Group();
+      carGroup.add(carCabinGroup);
+      carGroup.add(carInteriorGroup);
+      scene.add(carGroup);
+
+      // Live 3D Instrument Cluster Canvas Texture (mounted on the 3D cockpit dashboard)
+      const dashCanvas = document.createElement('canvas');
+      dashCanvas.width = 256;
+      dashCanvas.height = 96;
+      const dashCtx = dashCanvas.getContext('2d');
+      const dashTex = new THREE.CanvasTexture(dashCanvas);
+
+      function update3DDashCluster() {
+        const kmh = Math.abs(state.car.velocity) * 3.6;
+        const g = dashCtx;
+        g.fillStyle = '#090d16';
+        g.fillRect(0, 0, 256, 96);
+
+        // Left Dial: Speedometer (0 - 20 km/h precision creep gauge)
+        const cx1 = 68, cy = 54, r = 34;
+        g.strokeStyle = '#334155'; g.lineWidth = 5;
+        g.beginPath(); g.arc(cx1, cy, r, Math.PI * 0.8, Math.PI * 2.2); g.stroke();
+        const spdFrac = Math.min(1, kmh / 12);
+        g.strokeStyle = '#38bdf8'; g.lineWidth = 5;
+        g.beginPath(); g.arc(cx1, cy, r, Math.PI * 0.8, Math.PI * (0.8 + 1.4 * spdFrac)); g.stroke();
+        const ang1 = Math.PI * (0.8 + 1.4 * spdFrac);
+        g.strokeStyle = '#ef4444'; g.lineWidth = 2.5;
+        g.beginPath(); g.moveTo(cx1, cy); g.lineTo(cx1 + Math.cos(ang1) * 26, cy + Math.sin(ang1) * 26); g.stroke();
+        g.fillStyle = '#f8fafc'; g.font = 'bold 13px monospace'; g.textAlign = 'center';
+        g.fillText(kmh.toFixed(1), cx1, cy + 16);
+        g.fillStyle = '#94a3b8'; g.font = 'bold 8px sans-serif';
+        g.fillText('KM/H', cx1, cy + 26);
+
+        // Center Gear Box (D / R)
+        g.fillStyle = '#1e293b'; g.fillRect(112, 22, 32, 52);
+        g.strokeStyle = state.car.gear === 'R' ? '#f43f5e' : '#10b981'; g.lineWidth = 2;
+        g.strokeRect(112, 22, 32, 52);
+        g.fillStyle = state.car.gear === 'R' ? '#fb7185' : '#34d399';
+        g.font = 'bold 26px monospace';
+        g.fillText(state.car.gear === 'R' ? 'R' : 'D', 128, 57);
+
+        // Right Dial: Steering Angle Gauge
+        const cx2 = 188;
+        g.strokeStyle = '#334155'; g.lineWidth = 5;
+        g.beginPath(); g.arc(cx2, cy, r, Math.PI * 0.8, Math.PI * 2.2); g.stroke();
+        const stNorm = state.car.steerAngle / VEHICLE.maxSteerRad; // -1..1
+        const ang2 = -Math.PI / 2 + stNorm * 1.1;
+        g.strokeStyle = '#f59e0b'; g.lineWidth = 2.5;
+        g.beginPath(); g.moveTo(cx2, cy); g.lineTo(cx2 + Math.cos(ang2) * 26, cy + Math.sin(ang2) * 26); g.stroke();
+        g.fillStyle = '#fbbf24'; g.font = 'bold 12px monospace';
+        g.fillText(Math.round((state.car.steerAngle * 180) / Math.PI) + '°', cx2, cy + 16);
+        g.fillStyle = '#94a3b8'; g.font = 'bold 8px sans-serif';
+        g.fillText('STEER', cx2, cy + 26);
+
+        dashTex.needsUpdate = true;
+      }
+
+      const elDashNeedle = document.getElementById('dash-speed-needle');
+      const elDashKmhLcd = document.getElementById('dash-kmh-lcd');
+      const elDashGearLcd = document.getElementById('dash-gear-lcd');
+      function updateNaturalAltoDash() {
+        const kmh = Math.abs(state.car.velocity) * 3.6;
+        const deg = -130 + Math.min(1, kmh / 12) * 140;
+        if (elDashNeedle) elDashNeedle.setAttribute('transform', 'translate(12, 10) rotate(' + deg.toFixed(1) + ')');
+        if (elDashKmhLcd) elDashKmhLcd.textContent = kmh.toFixed(1);
+        if (elDashGearLcd) {
+          elDashGearLcd.textContent = state.car.gear === 'R' ? 'R' : 'D';
+          elDashGearLcd.setAttribute('fill', state.car.gear === 'R' ? '#fb7185' : '#34d399');
+        }
+      }
+
+      const frontLeftPivot = new THREE.Group();
+      const frontRightPivot = new THREE.Group();
+      const wheelMeshes = [];
+      let brakeLightMat = null;
+      let reverseLightMat = null;
+
+      function makeAltoFrontTexture() {
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 256;
+        const g = c.getContext('2d');
+        // Silky Silver Alto 800 base
+        g.fillStyle = '#dde4ec';
+        g.fillRect(0, 0, 512, 256);
+
+        // Subtle bumper horizontal contour line
+        g.fillStyle = 'rgba(15, 23, 42, 0.10)';
+        g.fillRect(0, 118, 512, 4);
+
+        // Iconic Alto 800 Slim Upper Grille
+        g.fillStyle = '#181c24';
+        g.beginPath();
+        g.moveTo(155, 62); g.lineTo(357, 62); g.lineTo(345, 92); g.lineTo(167, 92);
+        g.closePath(); g.fill();
+        // Horizontal grille slat
+        g.fillStyle = '#334155';
+        g.fillRect(166, 75, 180, 4);
+
+        // Chrome Suzuki 'S' Badge in center of upper grille
+        g.strokeStyle = '#f8fafc'; g.lineWidth = 5; g.lineJoin = 'miter';
+        g.beginPath();
+        g.moveTo(266, 66); g.lineTo(248, 72); g.lineTo(264, 80); g.lineTo(246, 88);
+        g.stroke();
+
+        // Swept-Back Teardrop Alto 800 Headlamps (Left & Right)
+        function drawHeadlamp(isRight) {
+          g.save();
+          if (isRight) { g.translate(512, 0); g.scale(-1, 1); }
+          // Outer clear lens housing
+          const grad = g.createLinearGradient(22, 48, 152, 102);
+          grad.addColorStop(0, '#f8fafc');
+          grad.addColorStop(0.5, '#fef9c3');
+          grad.addColorStop(1, '#cbd5e1');
+          g.fillStyle = grad;
+          g.beginPath();
+          g.moveTo(26, 56);
+          g.quadraticCurveTo(80, 44, 152, 64);
+          g.lineTo(146, 98);
+          g.quadraticCurveTo(78, 108, 22, 92);
+          g.closePath();
+          g.fill();
+          g.strokeStyle = '#64748b'; g.lineWidth = 3; g.stroke();
+          // Reflector bowls
+          g.fillStyle = '#ffffff';
+          g.beginPath(); g.arc(105, 78, 18, 0, Math.PI * 2); g.fill();
+          g.strokeStyle = '#94a3b8'; g.lineWidth = 2; g.stroke();
+          // Amber turn signal corner
+          g.fillStyle = '#f59e0b';
+          g.beginPath();
+          g.moveTo(26, 62); g.lineTo(62, 62); g.lineTo(54, 92); g.lineTo(24, 88);
+          g.closePath(); g.fill();
+          g.restore();
+        }
+        drawHeadlamp(false);
+        drawHeadlamp(true);
+
+        // Iconic Wide Trapezoidal Matte-Black Lower Air Dam Grille (BS6 Alto 800)
+        g.fillStyle = '#11151d';
+        g.beginPath();
+        g.moveTo(118, 134); g.lineTo(394, 134); g.lineTo(418, 226); g.lineTo(94, 226);
+        g.closePath(); g.fill();
+        // Horizontal honeycomb slats
+        g.fillStyle = '#272f3d';
+        for (let y = 148; y <= 212; y += 16) {
+          g.fillRect(114, y, 284, 5);
+        }
+
+        // Fog-lamp dark side recesses
+        g.fillStyle = '#1e2430';
+        g.beginPath(); g.ellipse(58, 178, 26, 18, -0.2, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.ellipse(454, 178, 26, 18, 0.2, 0, Math.PI * 2); g.fill();
+
+        // Indian HSRP White Number Plate (JK03 H 0800 — Anantnag)
+        g.fillStyle = '#ffffff'; g.fillRect(166, 152, 180, 44);
+        g.strokeStyle = '#0f172a'; g.lineWidth = 3; g.strokeRect(166, 152, 180, 44);
+        g.fillStyle = '#1d4ed8'; g.fillRect(168, 154, 20, 40);
+        g.fillStyle = '#ffffff'; g.font = 'bold 8px sans-serif'; g.textAlign = 'center';
+        g.fillText('IND', 178, 186);
+        g.fillStyle = '#0f172a'; g.font = 'bold 20px monospace';
+        g.fillText('JK03 H 0800', 266, 182);
+
+        return new THREE.CanvasTexture(c);
+      }
+
+      function makeAltoRearTexture() {
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 360;
+        const g = c.getContext('2d');
+        g.fillStyle = '#dde4ec';
+        g.fillRect(0, 0, 512, 360);
+
+        // Rear Windshield Glass with dark border & defogger lines
+        g.fillStyle = '#0f172a';
+        g.beginPath();
+        g.moveTo(74, 22); g.lineTo(438, 22); g.lineTo(458, 134); g.lineTo(54, 134);
+        g.closePath(); g.fill();
+        g.strokeStyle = '#334155'; g.lineWidth = 2;
+        for (let y = 44; y < 126; y += 14) {
+          g.beginPath(); g.moveTo(82, y); g.lineTo(430, y); g.stroke();
+        }
+        // High-mount stop lamp
+        g.fillStyle = '#dc2626'; g.fillRect(216, 28, 80, 10);
+
+        // Iconic Alto 800 Vertical Rear Tail-Lamp Clusters
+        function drawTailLamp(isRight) {
+          g.save();
+          if (isRight) { g.translate(512, 0); g.scale(-1, 1); }
+          g.fillStyle = '#b91c1c';
+          g.beginPath();
+          g.moveTo(16, 138); g.lineTo(84, 148); g.lineTo(78, 246); g.lineTo(14, 236);
+          g.closePath(); g.fill();
+          g.strokeStyle = '#7f1d1d'; g.lineWidth = 3; g.stroke();
+          // Clear reverse & amber indicator insert
+          g.fillStyle = '#f8fafc'; g.fillRect(30, 186, 36, 20);
+          g.fillStyle = '#f59e0b'; g.fillRect(30, 166, 36, 18);
+          g.restore();
+        }
+        drawTailLamp(false);
+        drawTailLamp(true);
+
+        // Hatch shut-line
+        g.strokeStyle = 'rgba(15, 23, 42, 0.25)'; g.lineWidth = 2.5;
+        g.strokeRect(86, 136, 340, 132);
+
+        // Chrome Suzuki 'S' Emblem + 'ALTO 800' Badge
+        g.strokeStyle = '#64748b'; g.lineWidth = 5;
+        g.beginPath();
+        g.moveTo(266, 152); g.lineTo(248, 158); g.lineTo(264, 166); g.lineTo(246, 174);
+        g.stroke();
+        g.fillStyle = '#475569'; g.font = 'bold 14px sans-serif'; g.textAlign = 'left';
+        g.fillText('ALTO 800', 100, 250);
+        g.textAlign = 'right';
+        g.fillText('MARUTI SUZUKI', 412, 250);
+
+        // Authentic Red 'L' Learner Sign on Rear Glass Corner
+        g.fillStyle = '#ffffff'; g.fillRect(374, 62, 56, 56);
+        g.strokeStyle = '#dc2626'; g.lineWidth = 4; g.strokeRect(374, 62, 56, 56);
+        g.fillStyle = '#dc2626'; g.font = 'bold 42px sans-serif'; g.textAlign = 'center';
+        g.fillText('L', 402, 105);
+
+        // Rear Bumper & Recessed Number Plate (JK03 H 0800)
+        g.fillStyle = '#cbd5e1'; g.fillRect(0, 272, 512, 88);
+        g.fillStyle = '#ffffff'; g.fillRect(166, 286, 180, 44);
+        g.strokeStyle = '#0f172a'; g.lineWidth = 3; g.strokeRect(166, 286, 180, 44);
+        g.fillStyle = '#1d4ed8'; g.fillRect(168, 288, 20, 40);
+        g.fillStyle = '#ffffff'; g.font = 'bold 8px sans-serif';
+        g.fillText('IND', 178, 320);
+        g.fillStyle = '#0f172a'; g.font = 'bold 20px monospace';
+        g.fillText('JK03 H 0800', 266, 316);
+
+        return new THREE.CanvasTexture(c);
+      }
+
+      function makeAltoWheelTexture() {
+        const c = document.createElement('canvas');
+        c.width = 128; c.height = 128;
+        const g = c.getContext('2d');
+        g.fillStyle = '#cbd5e1';
+        g.beginPath(); g.arc(64, 64, 60, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = '#64748b'; g.lineWidth = 4; g.stroke();
+        // 6-spoke Maruti Alto 800 wheel cover slots
+        g.fillStyle = '#1e293b';
+        for (let i = 0; i < 6; i++) {
+          const a = (i * Math.PI) / 3;
+          g.save();
+          g.translate(64, 64);
+          g.rotate(a);
+          g.beginPath();
+          g.moveTo(18, -7); g.lineTo(48, -12); g.lineTo(48, 12); g.lineTo(18, 7);
+          g.closePath(); g.fill();
+          g.restore();
+        }
+        g.fillStyle = '#94a3b8';
+        g.beginPath(); g.arc(64, 64, 14, 0, Math.PI * 2); g.fill();
+        return new THREE.CanvasTexture(c);
+      }
+
+      function build3DCar() {
+        const W = VEHICLE.width; // 1.49m
+        const fEdge = VEHICLE.wheelbase + VEHICLE.frontOverhang; // +2.94m
+        const rEdge = -VEHICLE.rearOverhang;                     // -0.505m
+
+        const bodyMat = new THREE.MeshStandardMaterial({ color: 0xdde4ec, roughness: 0.22, metalness: 0.34 });
+        const glassMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.08, metalness: 0.78, transparent: true, opacity: 0.88 });
+        const blackPlasticMat = new THREE.MeshStandardMaterial({ color: 0x181c24, roughness: 0.8 });
+        const tireMat = new THREE.MeshStandardMaterial({ color: 0x11151d, roughness: 0.92 });
+        const wheelCapTex = makeAltoWheelTexture();
+        const wheelFaceMat = new THREE.MeshStandardMaterial({ map: wheelCapTex, roughness: 0.3, metalness: 0.65 });
+        brakeLightMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, emissive: 0x7f1d1d, emissiveIntensity: 0.35 });
+        reverseLightMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0xffffff, emissiveIntensity: 0.85 });
+
+        // 1. SCULPTED LOWER BODY SHELL (Beveled ExtrudeGeometry — real Alto 800 curved hood & bumper profile!)
+        const lowerShape = new THREE.Shape();
+        lowerShape.moveTo(rEdge + 0.08, 0.23);
+        lowerShape.lineTo(fEdge - 0.14, 0.22);
+        lowerShape.quadraticCurveTo(fEdge + 0.02, 0.25, fEdge + 0.01, 0.44); // Curved front bumper nose
+        lowerShape.quadraticCurveTo(fEdge - 0.04, 0.68, 2.74, 0.74);        // Nose to hood tip
+        lowerShape.quadraticCurveTo(2.38, 0.85, 1.94, 0.88);                // Sloping Alto 800 hood
+        lowerShape.lineTo(-0.34, 0.89);                                     // Crisp beltline to rear hatch
+        lowerShape.quadraticCurveTo(rEdge - 0.01, 0.80, rEdge + 0.01, 0.42);// Rear hatch curve
+        lowerShape.quadraticCurveTo(rEdge + 0.02, 0.24, rEdge + 0.08, 0.23);
+
+        const lowerDepth = W - 0.14; // + 2*0.07 bevel = 1.49m exact!
+        const lowerGeo = new THREE.ExtrudeGeometry(lowerShape, {
+          depth: lowerDepth,
+          bevelEnabled: true,
+          bevelThickness: 0.07,
+          bevelSize: 0.055,
+          bevelSegments: 4
+        });
+        lowerGeo.translate(0, 0, -lowerDepth / 2);
+        const lowerMesh = new THREE.Mesh(lowerGeo, bodyMat);
+        lowerMesh.castShadow = true;
+        lowerMesh.receiveShadow = true;
+        carGroup.add(lowerMesh);
+
+        // 2. TAPERED CURVED ALTO 800 GREENHOUSE / CABIN (Tumblehome narrow roof — inside carCabinGroup!)
+        const cabinShape = new THREE.Shape();
+        cabinShape.moveTo(-0.34, 0.84);
+        cabinShape.lineTo(1.94, 0.84);
+        cabinShape.quadraticCurveTo(1.74, 1.18, 1.46, 1.41);  // Raked Alto 800 windshield
+        cabinShape.quadraticCurveTo(0.82, 1.49, 0.02, 1.42);  // Gently arched tall-boy roof (peak 1.475m)
+        cabinShape.quadraticCurveTo(-0.24, 1.32, -0.34, 0.84);// Steep compact rear tailgate
+
+        const cabinDepth = W - 0.34; // Tapered narrower roof like a real car!
+        const cabinGeo = new THREE.ExtrudeGeometry(cabinShape, {
+          depth: cabinDepth,
+          bevelEnabled: true,
+          bevelThickness: 0.065,
+          bevelSize: 0.05,
+          bevelSegments: 4
+        });
+        cabinGeo.translate(0, 0, -cabinDepth / 2);
+        const cabinMesh = new THREE.Mesh(cabinGeo, bodyMat);
+        cabinMesh.castShadow = true;
+        carCabinGroup.add(cabinMesh);
+
+        // Sculpted Side Window Glass Panels (with rising Alto 800 rear-quarter kick-up & black B-pillar)
+        const winShape = new THREE.Shape();
+        winShape.moveTo(-0.18, 0.92);
+        winShape.lineTo(1.72, 0.90);
+        winShape.lineTo(1.40, 1.34);
+        winShape.quadraticCurveTo(0.75, 1.40, 0.06, 1.34);
+        winShape.lineTo(-0.18, 0.92);
+
+        const winGeo = new THREE.ShapeGeometry(winShape);
+        [-1, 1].forEach(function (side) {
+          const wm = new THREE.Mesh(winGeo, glassMat);
+          wm.position.z = side * (cabinDepth / 2 + 0.068);
+          if (side < 0) wm.rotation.y = Math.PI;
+          // Note: ShapeGeometry flipped on -Z needs x-mirroring if rotated; instead keep DoubleSide!
+          wm.rotation.y = 0;
+          wm.material = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.08, metalness: 0.78, side: THREE.DoubleSide });
+          carCabinGroup.add(wm);
+
+          // Black B-pillar & C-pillar trim bars
+          const bPil = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.44, 0.02), blackPlasticMat);
+          bPil.position.set(0.84, 1.13, side * (cabinDepth / 2 + 0.072));
+          carCabinGroup.add(bPil);
+        });
+
+        // Flush Front Windshield Glass (aligned horizontally across A-pillars with exact cabin rake)
+        const fWind = new THREE.Mesh(new THREE.PlaneGeometry(cabinDepth - 0.02, 0.62), glassMat);
+        fWind.position.set(1.772, 1.196, 0);
+        fWind.rotation.order = 'YXZ';
+        fWind.rotation.y = Math.PI / 2;
+        fWind.rotation.x = -0.70;
+        carCabinGroup.add(fWind);
+
+        // Roof Antenna
+        const antenna = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.011, 0.34, 6), blackPlasticMat);
+        antenna.position.set(1.38, 1.56, 0);
+        antenna.rotation.z = 0.45;
+        carCabinGroup.add(antenna);
+
+        // 3. HIGH-DETAIL ALTO 800 FRONT FASCIA & REAR HATCH TEXTURED PANELS
+        const frontFaceTex = makeAltoFrontTexture();
+        const frontFace = new THREE.Mesh(
+          new THREE.PlaneGeometry(W - 0.10, 0.56),
+          new THREE.MeshStandardMaterial({ map: frontFaceTex, roughness: 0.32, metalness: 0.15 })
+        );
+        frontFace.position.set(fEdge + 0.068, 0.49, 0);
+        frontFace.rotation.y = Math.PI / 2;
+        carGroup.add(frontFace);
+
+        const rearFaceTex = makeAltoRearTexture();
+        const rearFace = new THREE.Mesh(
+          new THREE.PlaneGeometry(W - 0.12, 0.94),
+          new THREE.MeshStandardMaterial({ map: rearFaceTex, roughness: 0.32, metalness: 0.15 })
+        );
+        rearFace.position.set(rEdge - 0.045, 0.76, 0);
+        rearFace.rotation.y = -Math.PI / 2;
+        carCabinGroup.add(rearFace);
+
+        // Glowing Dynamic Brake & Reverse Light Overlays on Rear Corners (so lights brighten when braking/reversing!)
+        [-0.56, 0.56].forEach(function (zPos) {
+          const tl = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.24, 0.15), brakeLightMat);
+          tl.position.set(rEdge - 0.035, 0.68, zPos);
+          carGroup.add(tl);
+          const rl = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.07, 0.11), reverseLightMat);
+          rl.position.set(rEdge - 0.038, 0.60, zPos);
+          carGroup.add(rl);
+        });
+
+        // 4. Side Door Molding Strips, Black Handles, Wheel Arches & Matte-Black Alto 800 ORVMs
+        [-1, 1].forEach(function (side) {
+          const strip = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.035, 0.025), blackPlasticMat);
+          strip.position.set(1.16, 0.44, side * (W / 2 + 0.002));
+          carGroup.add(strip);
+
+          [1.14, 0.36].forEach(function (hx) {
+            const handle = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.032, 0.035), blackPlasticMat);
+            handle.position.set(hx, 0.72, side * (W / 2 + 0.004));
+            carGroup.add(handle);
+          });
+
+          // Wheel-Well Dark Arch Liners (front & rear)
+          [0, VEHICLE.wheelbase].forEach(function (wx) {
+            const arch = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.14, 16), blackPlasticMat);
+            arch.rotation.x = Math.PI / 2;
+            arch.position.set(wx, 0.29, side * (W / 2 - 0.09));
+            carGroup.add(arch);
+          });
+
+          // Matte-Black Alto 800 ORVM Wing Mirrors
+          const mirrorStem = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.04, 0.08), blackPlasticMat);
+          mirrorStem.position.set(1.68, 0.90, side * (W / 2 + 0.02));
+          carGroup.add(mirrorStem);
+          const mirror = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.10, 0.17), blackPlasticMat);
+          mirror.position.set(1.66, 0.93, side * (W / 2 + 0.10));
+          mirror.castShadow = true;
+          carGroup.add(mirror);
+        });
+
+        // 5. Realistic 12-inch Alto 800 Wheels with 6-Spoke Silver Wheel Covers
+        function makeWheel() {
+          const wg = new THREE.Group();
+          const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.265, 0.265, 0.17, 22), tireMat);
+          tire.rotation.x = Math.PI / 2;
+          tire.castShadow = true;
+          wg.add(tire);
+          const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.175, 0.175, 0.18, 18), [blackPlasticMat, wheelFaceMat, wheelFaceMat]);
+          rim.rotation.x = Math.PI / 2;
+          wg.add(rim);
+          wheelMeshes.push(wg);
+          return wg;
+        }
+
+        const trackHalfZ = W / 2 - 0.06;
+        const rlW = makeWheel(); rlW.position.set(0, 0.265, -trackHalfZ); carGroup.add(rlW);
+        const rrW = makeWheel(); rrW.position.set(0, 0.265, trackHalfZ); carGroup.add(rrW);
+
+        frontLeftPivot.position.set(VEHICLE.wheelbase, 0.265, -trackHalfZ);
+        frontLeftPivot.add(makeWheel());
+        carGroup.add(frontLeftPivot);
+
+        frontRightPivot.position.set(VEHICLE.wheelbase, 0.265, trackHalfZ);
+        frontRightPivot.add(makeWheel());
+        carGroup.add(frontRightPivot);
+
+        // 6. Dual-Tone Grey/Charcoal Suzuki Alto 800 Interior Dashboard (Driver POV)
+        const altoDashDark = new THREE.MeshStandardMaterial({ color: 0x262c36, roughness: 0.85 });
+        const altoDashLight = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.8 });
+
+        const dashTop = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.13, W * 0.86), altoDashDark);
+        dashTop.position.set(1.82, 0.96, 0);
+        carInteriorGroup.add(dashTop);
+
+        const dashTrim = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.05, W * 0.84), altoDashLight);
+        dashTrim.position.set(1.56, 0.92, 0);
+        carInteriorGroup.add(dashTrim);
+
+        const binnacle = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.15, 0.46), altoDashDark);
+        binnacle.position.set(1.74, 1.06, 0.32);
+        carInteriorGroup.add(binnacle);
+
+        const gaugePlane = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.42, 0.15),
+          new THREE.MeshBasicMaterial({ map: dashTex })
+        );
+        gaugePlane.position.set(1.605, 1.045, 0.32);
+        gaugePlane.rotation.y = -Math.PI / 2;
+        carInteriorGroup.add(gaugePlane);
+
+        [-0.54, 0.56].forEach(function (vz) {
+          const vent = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.04, 12), blackPlasticMat);
+          vent.rotation.z = Math.PI / 2;
+          vent.position.set(1.57, 0.97, vz);
+          carInteriorGroup.add(vent);
+        });
+
+        const wiper1 = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.02, 0.52), blackPlasticMat);
+        wiper1.position.set(2.08, 0.89, 0.24);
+        wiper1.rotation.y = 0.12;
+        carInteriorGroup.add(wiper1);
+        const wiper2 = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.02, 0.48), blackPlasticMat);
+        wiper2.position.set(2.08, 0.89, -0.26);
+        wiper2.rotation.y = 0.08;
+        carInteriorGroup.add(wiper2);
+      }
+      build3DCar();
+
+      // =========================================================================
+      // 8. BUILD 3D S-TRACK SURFACE, CURBS, CONES & COACH PATH
+      // =========================================================================
+      function build3DTrackMeshes(track) {
+        while (trackGroup.children.length) trackGroup.remove(trackGroup.children[0]);
+        while (coachGroup.children.length) coachGroup.remove(coachGroup.children[0]);
+
+        // 1. Custom Asphalt Ribbon Geometry
+        const n = track.leftEdge.length;
+        const positions = [];
+        const uvs = [];
+        const indices = [];
+
+        for (let i = 0; i < n; i++) {
+          const L = track.leftEdge[i];
+          const R = track.rightEdge[i];
+          const vCoord = i / (n - 1);
+          positions.push(L.x, 0.025, L.z);
+          positions.push(R.x, 0.025, R.z);
+          uvs.push(0, vCoord * 8);
+          uvs.push(1, vCoord * 8);
+          if (i < n - 1) {
+            const a = i * 2;
+            const b = a + 1;
+            const c = a + 2;
+            const d = a + 3;
+            indices.push(a, c, b);
+            indices.push(b, c, d);
+          }
+        }
+
+        const roadGeo = new THREE.BufferGeometry();
+        roadGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        roadGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+        roadGeo.setIndex(indices);
+        roadGeo.computeVertexNormals();
+
+        const roadMesh = new THREE.Mesh(
+          roadGeo,
+          new THREE.MeshStandardMaterial({ map: asphaltTex, roughness: 0.85, metalness: 0.05 })
+        );
+        roadMesh.receiveShadow = true;
+        trackGroup.add(roadMesh);
+
+        // 2. Crisp White Edge Markings along Left & Right Boundaries
+        function addRibbonLine(pts, colorHex, yVal) {
+          const linePts = pts.map(function (p) { return new THREE.Vector3(p.x, yVal, p.z); });
+          const geo = new THREE.BufferGeometry().setFromPoints(linePts);
+          const mat = new THREE.LineBasicMaterial({ color: colorHex });
+          return new THREE.Line(geo, mat);
+        }
+        trackGroup.add(addRibbonLine(track.leftEdge, 0xf8fafc, 0.045));
+        trackGroup.add(addRibbonLine(track.rightEdge, 0xf8fafc, 0.045));
+
+        // 3. Start Line (Emerald) & Finish Line (Yellow/Black Checkered Bar)
+        const halfW = track.preset.laneWidth / 2;
+        const startBar = new THREE.Mesh(
+          new THREE.BoxGeometry(track.preset.startWidth || track.preset.laneWidth, 0.03, 0.25),
+          new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x059669, emissiveIntensity: 0.35 })
+        );
+        startBar.position.set(0, 0.035, 0);
+        trackGroup.add(startBar);
+
+        const finishBar = new THREE.Mesh(
+          new THREE.BoxGeometry(track.preset.laneWidth, 0.03, track.isAnantnag ? 3.0 : 0.35),
+          new THREE.MeshStandardMaterial(track.isAnantnag
+            ? { color: 0xf59e0b, transparent: true, opacity: 0.42, roughness: 0.5 }
+            : { map: hazardTex, roughness: 0.5 })
+        );
+        finishBar.position.set(track.exitEnd.x, 0.036, track.isAnantnag ? track.exitEnd.z - 1.5 : track.exitEnd.z);
+        trackGroup.add(finishBar);
+        // L-shaped North & East chain-link fence from the RTO blueprint
+        if (track.isAnantnag) {
+          const postMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.5, metalness: 0.6 });
+          const meshMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.42, roughness: 0.7, side: THREE.DoubleSide });
+          const fNorthZ = track.bounds.minZ - 1.4;
+          const fEastX = track.bounds.maxX + 1.2;
+          const fWestX = track.bounds.minX - 2.0;
+          const fSouthZ = track.bounds.maxZ + 0.5;
+
+          const northLen = fEastX - fWestX;
+          const northPanel = new THREE.Mesh(new THREE.PlaneGeometry(northLen, 1.8), meshMat);
+          northPanel.position.set((fWestX + fEastX) / 2, 0.9, fNorthZ);
+          trackGroup.add(northPanel);
+
+          const eastLen = fSouthZ - fNorthZ;
+          const eastPanel = new THREE.Mesh(new THREE.PlaneGeometry(eastLen, 1.8), meshMat);
+          eastPanel.rotation.y = Math.PI / 2;
+          eastPanel.position.set(fEastX, 0.9, (fNorthZ + fSouthZ) / 2);
+          trackGroup.add(eastPanel);
+
+          for (let fx = fWestX; fx <= fEastX + 0.1; fx += 3.0) {
+            const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.9, 8), postMat);
+            post.position.set(Math.min(fx, fEastX), 0.95, fNorthZ);
+            post.castShadow = true;
+            trackGroup.add(post);
+          }
+          for (let fz = fNorthZ; fz <= fSouthZ + 0.1; fz += 3.0) {
+            const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.9, 8), postMat);
+            post.position.set(fEastX, 0.95, Math.min(fz, fSouthZ));
+            post.castShadow = true;
+            trackGroup.add(post);
+          }
+        }
+        buildYardProps(track.bounds);
+
+        // 4. Tall Red/White Striped RTO Cones/Poles (matching 40793.jpg & 40792.jpg!)
+        const redMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.45 });
+        const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 });
+        const baseMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.8 });
+
+        track.cones.forEach(function (cone) {
+          const cg = new THREE.Group();
+          cg.position.set(cone.x, 0, cone.z);
+
+          // Dark weighted base
+          const base = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.19, 0.08, 12), baseMat);
+          base.position.y = 0.04;
+          base.castShadow = true;
+          cg.add(base);
+
+          // Red/White Striped Pole (1.05m tall so it looks like real RTO poles & 40793.jpg)
+          const segH = 0.2;
+          for (let s = 0; s < 5; s++) {
+            const rTop = 0.065 - s * 0.005;
+            const rBot = 0.072 - s * 0.005;
+            const seg = new THREE.Mesh(
+              new THREE.CylinderGeometry(rTop, rBot, segH, 10),
+              s % 2 === 0 ? redMat : whiteMat
+            );
+            seg.position.y = 0.08 + segH * 0.5 + s * segH;
+            seg.castShadow = true;
+            cg.add(seg);
+          }
+
+          cone.mesh = cg;
+          trackGroup.add(cg);
+        });
+
+        // 5. Coach Mode Glowing Reference Path + Inflection Ring
+        const pathPts = track.centerline.map(function (p) { return new THREE.Vector3(p.x, 0.06, p.z); });
+        const pathCurve = new THREE.CatmullRomCurve3(pathPts);
+        const tubeGeo = new THREE.TubeGeometry(pathCurve, 120, 0.055, 6, false);
+        const tubeMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.65 });
+        coachGroup.add(new THREE.Mesh(tubeGeo, tubeMat));
+
+        const ringMesh = new THREE.Mesh(
+          new THREE.RingGeometry(0.35, 0.58, 24),
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+        );
+        ringMesh.rotation.x = -Math.PI / 2;
+        ringMesh.position.set(track.inflection.x, 0.065, track.inflection.z);
+        coachGroup.add(ringMesh);
+
+        coachGroup.visible = state.coachMode;
+      }
+
+      // =========================================================================
+      // 9. DOM REFERENCES
+      // =========================================================================
+      const elHudTimer = document.getElementById('hud-timer');
+      const elHudHits = document.getElementById('hud-hits');
+      const elHudSpeed = document.getElementById('hud-speed');
+      const elHudProgress = document.getElementById('hud-progress');
+
+      const elOrvmLeftCanvas = document.getElementById('orvm-left-canvas');
+      const elOrvmRightCanvas = document.getElementById('orvm-right-canvas');
+      const ctxLeftMirror = elOrvmLeftCanvas.getContext('2d');
+      const ctxRightMirror = elOrvmRightCanvas.getContext('2d');
+      const elOrvmLeftBox = document.getElementById('orvm-left-box');
+      const elOrvmRightBox = document.getElementById('orvm-right-box');
+      const elOrvmLeftGap = document.getElementById('orvm-left-gap');
+      const elOrvmRightGap = document.getElementById('orvm-right-gap');
+      const elOrvmLeftStatus = document.getElementById('orvm-left-status');
+      const elOrvmRightStatus = document.getElementById('orvm-right-status');
+
+      const elCoachToggle = document.getElementById('btn-coach-toggle');
+      const elCoachDot = document.getElementById('coach-dot');
+      const elCoachLabel = document.getElementById('coach-label');
+      const elCoachBanner = document.getElementById('coach-banner');
+      const elCoachBadge = document.getElementById('coach-badge');
+      const elCoachPromptText = document.getElementById('coach-prompt-text');
+
+      const elBtnCamera = document.getElementById('btn-camera');
+      const elCameraLabel = document.getElementById('camera-label');
+      const elBtnReset = document.getElementById('btn-reset');
+      const elBtnMute = document.getElementById('btn-mute');
+      const elIconSoundOn = document.getElementById('icon-sound-on');
+      const elIconSoundOff = document.getElementById('icon-sound-off');
+
+      const elSteerArea = document.getElementById('steering-wheel-area');
+      const elSteerSvg = document.getElementById('steering-wheel-svg');
+      const elSteerReadout = document.getElementById('steer-angle-readout');
+      const elBtnCenterWheel = document.getElementById('btn-center-wheel');
+
+      const elBtnGearShifter = document.getElementById('btn-gear-shifter');
+      const elGearKnob = document.getElementById('gear-knob');
+      const elGearKnobText = document.getElementById('gear-knob-text');
+      const elGearCaption = document.getElementById('gear-caption');
+
+      const elBtnBrake = document.getElementById('btn-brake');
+      const elBtnCreep = document.getElementById('btn-creep');
+      const elCreepLabel = document.getElementById('creep-label');
+
+      const elSetupModal = document.getElementById('setup-modal');
+      const elBtnOpenSetup = document.getElementById('btn-open-setup');
+      const elBtnCloseSetup = document.getElementById('btn-close-setup');
+
+      const elModal = document.getElementById('result-modal');
+      const elModalIconWrap = document.getElementById('modal-icon-wrap');
+      const elModalTitle = document.getElementById('modal-title');
+      const elModalSubtitle = document.getElementById('modal-subtitle');
+      const elModalMessage = document.getElementById('modal-message');
+      const elModalTime = document.getElementById('modal-time');
+      const elModalHits = document.getElementById('modal-hits');
+      const elModalMode = document.getElementById('modal-mode');
+      const elBtnModalRetry = document.getElementById('btn-modal-retry');
+      const elBtnModalContinue = document.getElementById('btn-modal-continue');
+      const elBtnModalDemo = document.getElementById('btn-modal-demo');
+      const elBtnWatchDemo = document.getElementById('btn-watch-demo');
+      const elDemoBtnLabel = document.getElementById('demo-btn-label');
+      const elDemoTipCard = document.getElementById('demo-tip-card');
+      const elDemoTipTitle = document.getElementById('demo-tip-title');
+      const elDemoTipBody = document.getElementById('demo-tip-body');
+      const elBtnStopDemo = document.getElementById('btn-stop-demo');
+
+      // =========================================================================
+      // 10. PRESET LOAD & RESET
+      // =========================================================================
+      function loadPreset(presetId) {
+        state.presetId = presetId;
+        state.track = buildTrack(PRESETS[presetId]);
+        build3DTrackMeshes(state.track);
+
+        document.querySelectorAll('.preset-btn').forEach(function (btn) {
+          const isAct = btn.getAttribute('data-preset') === presetId;
+          btn.className = isAct
+            ? 'preset-btn px-2 py-1 rounded-lg text-[11px] font-bold border transition bg-amber-500 text-slate-950 border-amber-300'
+            : 'preset-btn px-2 py-1 rounded-lg text-[11px] font-bold border transition bg-slate-900/70 text-slate-300 border-white/10 hover:text-white';
+        });
+
+        resetCar();
+      }
+
+      const elBtnJumpReverse = document.getElementById('btn-jump-reverse');
+
+      function resetCar(startAtReverseBox) {
+        if (state.track && state.track.isAnantnag) {
+          elBtnJumpReverse.classList.remove('hidden');
+          if (startAtReverseBox) {
+            state.car.rx = state.track.exitEnd.x;
+            state.car.rz = state.track.exitEnd.z - 2.6;
+            state.car.heading = Math.PI / 2; // Facing dead-end (+Z), ready to Reverse back (-Z)
+            state.car.gear = 'R';
+            state.run.stage = 2;
+          } else {
+            state.car.rx = 0;
+            state.car.rz = -0.2;
+            state.car.heading = -Math.PI / 2; // Facing into Anantnag track (-Z)
+            state.car.gear = 'F';
+            state.run.stage = 1;
+          }
+        } else {
+          elBtnJumpReverse.classList.add('hidden');
+          state.car.rx = 0;
+          state.car.rz = 2.8;
+          state.car.heading = -Math.PI / 2;
+          state.car.gear = 'R';
+          state.run.stage = 2;
+        }
+        state.car.steerAngle = 0;
+        state.car.velocity = 0;
+        state.car.braking = false;
+        state.car.creeping = false;
+        state.car.wheelSpin = 0;
+
+        state.run.started = false;
+        state.run.finished = false;
+        state.run.failedModalShown = false;
+        state.run.elapsed = 0;
+        state.run.coneHits = 0;
+        state.run.lastHitCorner = '';
+        state.run.progress = 0;
+
+        if (state.track) {
+          state.track.cones.forEach(function (c) {
+            c.hit = false;
+            c.hitAngle = 0;
+            if (c.mesh) {
+              c.mesh.rotation.set(0, 0, 0);
+              c.mesh.position.y = 0;
+            }
+          });
+        }
+
+        hideModal();
+        updateGearUI();
+        updateSteeringUI();
+        updateHudUI();
+        sync3DCar();
+        snapCamera();
+      }
+
+      // =========================================================================
+      // 11. COLLISION (OBB), MIRRORS & COACH LOGIC
+      // =========================================================================
+      function checkCollisionsAndMirrors() {
+        const c = state.car;
+        const cos = Math.cos(c.heading);
+        const sin = Math.sin(c.heading);
+        const rxVec = -sin;
+        const rzVec = cos;
+
+        const minX = -VEHICLE.rearOverhang;
+        const maxX = VEHICLE.wheelbase + VEHICLE.frontOverhang;
+        const hw = VEHICLE.width / 2;
+
+        let minLeftDist = 9.9;
+        let minRightDist = 9.9;
+        let nearestLeftCone = null;
+        let nearestRightCone = null;
+
+        for (let i = 0; i < state.track.cones.length; i++) {
+          const cone = state.track.cones[i];
+          const dx = cone.x - c.rx;
+          const dz = cone.z - c.rz;
+
+          const localX = dx * cos + dz * sin;
+          const localY = dx * rxVec + dz * rzVec; // + is right, - is left
+
+          const clampedX = Math.max(minX, Math.min(maxX, localX));
+          const clampedY = Math.max(-hw, Math.min(hw, localY));
+          const distCenter = Math.hypot(localX - clampedX, localY - clampedY);
+          const gap = Math.max(0, distCenter - CONE_RADIUS);
+
+          if (localX > -2.6 && localX < 2.2) {
+            if (localY < 0 && gap < minLeftDist) {
+              minLeftDist = gap;
+              nearestLeftCone = { localX: localX, localY: localY, gap: gap };
+            } else if (localY > 0 && gap < minRightDist) {
+              minRightDist = gap;
+              nearestRightCone = { localX: localX, localY: localY, gap: gap };
+            }
+          }
+
+          if (distCenter <= CONE_RADIUS && !cone.hit) {
+            cone.hit = true;
+            cone.hitAngle = Math.atan2(dz, dx);
+            if (cone.mesh) {
+              cone.mesh.rotation.z = Math.PI / 2.2;
+              cone.mesh.rotation.y = -cone.hitAngle;
+              cone.mesh.position.y = 0.08;
+            }
+            state.run.coneHits += 1;
+
+            let cornerName = 'Side Body';
+            if (clampedX > VEHICLE.wheelbase * 0.6) {
+              cornerName = clampedY < 0 ? 'Front-Left Bumper' : 'Front-Right Bumper';
+            } else if (clampedX < 0.4) {
+              cornerName = clampedY < 0 ? 'Rear-Left Fender' : 'Rear-Right Fender';
+            } else {
+              cornerName = clampedY < 0 ? 'Left Door / Side' : 'Right Door / Side';
+            }
+            state.run.lastHitCorner = cornerName;
+            c.velocity = 0;
+            playConeHitSound();
+            updateHudUI();
+            if (!state.run.failedModalShown) {
+              state.run.failedModalShown = true;
+              showResultModal(false, cornerName);
+            }
+          }
+        }
+
+        state.orvm.leftDist = minLeftDist;
+        state.orvm.rightDist = minRightDist;
+        state.orvm.leftCone = nearestLeftCone;
+        state.orvm.rightCone = nearestRightCone;
+        maybePlayProximityBeep(Math.min(minLeftDist, minRightDist));
+      }
+
+      function getCarTrackProgress() {
+        const pts = state.track.centerline;
+        let bestIdx = 0;
+        let bestD2 = Infinity;
+        for (let i = 0; i < pts.length; i++) {
+          const dx = pts[i].x - state.car.rx;
+          const dz = pts[i].z - state.car.rz;
+          const d2 = dx * dx + dz * dz;
+          if (d2 < bestD2) { bestD2 = d2; bestIdx = i; }
+        }
+        return pts[bestIdx];
+      }
+
+      function updateCoachPrompt(nearestPt) {
+        if (!state.coachMode) {
+          elCoachBadge.textContent = 'Exam';
+          elCoachBadge.className = 'px-1.5 py-0.5 rounded-full bg-rose-500/25 text-rose-300 text-[10px] font-extrabold uppercase tracking-wider shrink-0';
+          elCoachBanner.className = 'pointer-events-auto inline-flex items-center gap-2 bg-slate-950/75 backdrop-blur-md border border-rose-400/40 rounded-full px-3.5 py-1 shadow-lg';
+          elCoachPromptText.textContent = 'Exam Mode — No guide line or prompts. 0 cone hits required.';
+          return;
+        }
+
+        elCoachBadge.textContent = 'Coach';
+        elCoachBadge.className = 'px-1.5 py-0.5 rounded-full bg-sky-500/25 text-sky-300 text-[10px] font-extrabold uppercase tracking-wider shrink-0';
+        elCoachBanner.className = 'pointer-events-auto inline-flex items-center gap-2 bg-slate-950/75 backdrop-blur-md border border-sky-400/40 rounded-full px-3.5 py-1 shadow-lg';
+
+        const s = nearestPt.s;
+        const t = state.track;
+        const steerDeg = (state.car.steerAngle * 180) / Math.PI;
+
+        if (state.orvm.leftDist < 0.14) {
+          elCoachPromptText.textContent = 'Danger Left! Ease steering RIGHT to open Left ORVM gap.';
+          return;
+        }
+        if (state.orvm.rightDist < 0.14) {
+          elCoachPromptText.textContent = 'Danger Right! Ease steering LEFT to open Right ORVM gap.';
+          return;
+        }
+
+        if (t.isAnantnag) {
+          const ph = nearestPt.phase;
+          if (state.run.stage === 1) {
+            if (ph === 'start_gate') elCoachPromptText.textContent = 'Stage 1/2 (Drive D): Enter 280.5 cm Start Gate — prepare for 90° Right bend.';
+            else if (ph === 'right_90') elCoachPromptText.textContent = 'Stage 1/2: Turn Steering RIGHT (lane widens to 331.5 cm) — watch Right ORVM.';
+            else if (ph === 'mid_straight') elCoachPromptText.textContent = 'Stage 1/2: Center wheel briefly before the 561 cm Left 180° S-loop.';
+            else if (ph === 'left_s') elCoachPromptText.textContent = 'Stage 1/2: Hold steady LEFT turn around the 561 cm inner loop — watch Left ORVM.';
+            else if (ph === 'short_straight') elCoachPromptText.textContent = 'Stage 1/2: Inflection point — straighten briefly, then sweep RIGHT into top loop.';
+            else if (ph === 'u_hook') elCoachPromptText.textContent = 'Stage 1/2: Hold RIGHT around the 561 cm North loop along the fence to EXIT / FINISH.';
+            else elCoachPromptText.textContent = 'Stage 1/2: Pull into the amber EXIT / FINISH bay to auto-switch to Reverse (R)!';
+          } else {
+            if (ph === 'reverse_box') elCoachPromptText.textContent = 'Stage 2/2 (Reverse R): Creep backward out of the REVERSE box into the U-hook.';
+            else if (ph === 'u_hook') elCoachPromptText.textContent = 'Stage 2/2 (Reverse R): Hold Steering RIGHT around the U-hook — watch Right ORVM!';
+            else if (ph === 'diag_straight' || ph === 'left_s') elCoachPromptText.textContent = 'Stage 2/2 (Reverse R): Straighten along diagonal, then ease LEFT into the 90° corner.';
+            else if (ph === 'short_straight' || ph === 'left_90') elCoachPromptText.textContent = 'Stage 2/2 (Reverse R): Turn Steering LEFT around the 90° corner — watch Left ORVM.';
+            else if (ph === 'mid_straight') elCoachPromptText.textContent = 'Stage 2/2 (Reverse R): Straighten wheel along the middle straight.';
+            else if (ph === 'right_90') elCoachPromptText.textContent = 'Stage 2/2 (Reverse R): Final 90° Right bend in Reverse — watch Right ORVM!';
+            else elCoachPromptText.textContent = 'Stage 2/2 (Reverse R): Reverse cleanly across the green START line to PASS!';
+          }
+          return;
+        }
+
+        if (s < t.s1 - 0.6) {
+          elCoachPromptText.textContent = 'Start Gate — Hold Creep pedal in Reverse (R) & watch Left Mirror.';
+        } else if (s < t.s1 + 2.2) {
+          elCoachPromptText.textContent = 'Watch Left Mirror – Turn Steering Left (~22–28°) smoothly.';
+        } else if (s < t.s2 - 2.0) {
+          elCoachPromptText.textContent = steerDeg > -10
+            ? 'Hold Left Turn (~24°) — Keep 0.3–0.5m green gap in Left ORVM.'
+            : 'Nice Left Curve! Hold steady creep & watch Left ORVM.';
+        } else if (s < t.s2 + 1.8) {
+          elCoachPromptText.textContent = 'Inflection Point – Straighten Steering Now (Tap Center)!';
+        } else if (s < t.s3 - 1.8) {
+          elCoachPromptText.textContent = steerDeg < 10
+            ? 'Switch to Right Mirror – Turn Steering Right (~22–28°).'
+            : 'Nice Right Curve! Track inner poles in Right ORVM.';
+        } else {
+          elCoachPromptText.textContent = 'Exit Gate — Straighten Wheel & reverse across Finish Line!';
+        }
+      }
+
+      // =========================================================================
+      // 11B. PERFECT PASS AI DEMO & LIVE TIPS / TRICKS ENGINE
+      // =========================================================================
+      function startPerfectDemo() {
+        state.demoMode = true;
+        hideModal();
+        resetCar(false);
+        state.demoMode = true; // keep active after reset
+        elDemoTipCard.classList.remove('hidden');
+        elCoachBanner.classList.add('hidden');
+        elDemoBtnLabel.textContent = 'Stop Demo';
+        elBtnWatchDemo.className = 'px-2 py-1 rounded-lg bg-rose-500/30 hover:bg-rose-500/45 border border-rose-400/70 text-[11px] font-bold text-rose-100 transition flex items-center gap-1';
+      }
+
+      function stopPerfectDemo(resetAfter) {
+        state.demoMode = false;
+        elDemoTipCard.classList.add('hidden');
+        elCoachBanner.classList.remove('hidden');
+        elDemoBtnLabel.textContent = 'Watch Demo';
+        elBtnWatchDemo.className = 'px-2 py-1 rounded-lg bg-violet-500/25 hover:bg-violet-500/40 border border-violet-400/60 text-[11px] font-bold text-violet-200 transition flex items-center gap-1';
+        if (resetAfter) resetCar(false);
+      }
+
+      function updateDemoTips(nearestPt) {
+        const t = state.track;
+        if (t.isAnantnag) {
+          const ph = nearestPt.phase;
+          if (state.run.stage === 1) {
+            if (ph === 'start_gate') {
+              elDemoTipTitle.textContent = 'Tip 1: Center Nose & Half-Clutch Creep';
+              elDemoTipBody.textContent = 'Enter the 280.5 cm Start Gate dead-straight at ~4 km/h. Wait until your side mirror reaches the curve entry cone before turning right.';
+            } else if (ph === 'right_90') {
+              elDemoTipTitle.textContent = 'Tip 2: Hug the Inner Right Curb (0.35 m Gap)';
+              elDemoTipBody.textContent = 'Notice the Alto hugs slightly inside the 331.5 cm curve—keeping 1 ft in the Right ORVM stops your front-left bumper from clipping the outer poles.';
+            } else if (ph === 'mid_straight') {
+              elDemoTipTitle.textContent = 'Tip 3: Brief Straightening Before the 561 cm Loop';
+              elDemoTipBody.textContent = 'Center the wheel briefly so the car settles before switching your eyes to the Left ORVM for the 180° left loop.';
+            } else if (ph === 'left_s') {
+              elDemoTipTitle.textContent = 'Tip 4: Hold One Smooth Left Lock (~28–32°)';
+              elDemoTipBody.textContent = 'Watch the Left ORVM continuously! Holding one steady turn around the 561 cm inner loop keeps both your rear-left fender and front-right bumper safe.';
+            } else if (ph === 'short_straight') {
+              elDemoTipTitle.textContent = 'Tip 5: Inflection Point — Straighten & Switch Mirrors';
+              elDemoTipBody.textContent = 'At the S-curve inflection point, straighten your steering early and immediately shift your gaze from Left ORVM to Right ORVM.';
+            } else if (ph === 'u_hook') {
+              elDemoTipTitle.textContent = 'Tip 6: Sweep Smoothly Along the North Fence';
+              elDemoTipBody.textContent = 'Hold a steady right turn around the second 561 cm loop, keeping the inner right poles in the green 0.3–0.5 m mirror zone.';
+            } else {
+              elDemoTipTitle.textContent = 'Tip 7: Stop Parallel Inside the Reverse Bay';
+              elDemoTipBody.textContent = 'Straighten the steering wheel completely inside the bay, stop smoothly, shift to Reverse (R), and check both ORVMs before backing out.';
+            }
+          } else {
+            if (ph === 'reverse_box' || ph === 'u_hook') {
+              elDemoTipTitle.textContent = 'Reverse Trick 1: Steer the Rear, Watch Right ORVM';
+              elDemoTipBody.textContent = 'In Reverse (R), turning steering RIGHT sends the rear RIGHT. Hug the inner curve at ~0.35 m in your Right ORVM so your front bumper clears the outside fence.';
+            } else if (ph === 'short_straight' || ph === 'left_s') {
+              elDemoTipTitle.textContent = 'Reverse Trick 2: Switch Eyes to Left ORVM on the S-Loop';
+              elDemoTipBody.textContent = 'Straighten briefly at the inflection point, then hold steady LEFT lock in Reverse while watching the inner cones glide past your Left ORVM.';
+            } else if (ph === 'mid_straight' || ph === 'right_90') {
+              elDemoTipTitle.textContent = 'Reverse Trick 3: Final 90° Right Bend Back to Start';
+              elDemoTipBody.textContent = 'Use gentle half-clutch creep (~3.8 km/h). Track the inner corner in your Right ORVM and unwind the wheel as soon as the Start Gate lines up.';
+            } else {
+              elDemoTipTitle.textContent = 'Perfect Finish: Straighten Across the Start Line!';
+              elDemoTipBody.textContent = 'Center the wheel at 0° and reverse straight between poles A and B with zero hits. Tap "Try Yourself" to beat this run!';
+            }
+          }
+        } else {
+          const s = nearestPt.s;
+          if (s < t.s1) {
+            elDemoTipTitle.textContent = 'S-Track Trick 1: Straight Start & Watch Left ORVM';
+            elDemoTipBody.textContent = 'Creep straight back in Reverse (R) at half-clutch speed until your rear bumper reaches the start of the first left bend.';
+          } else if (s < t.s2 - 1.5) {
+            elDemoTipTitle.textContent = 'S-Track Trick 2: Smooth Left Lock (0.3–0.5 m Gap)';
+            elDemoTipBody.textContent = 'Turn steering smoothly LEFT and track the inner cones in your Left ORVM. Avoid sudden jerky corrections.';
+          } else if (s < t.s2 + 1.5) {
+            elDemoTipTitle.textContent = 'S-Track Trick 3: Inflection Point — Straighten Now!';
+            elDemoTipBody.textContent = 'Center the steering wheel cleanly at the middle transition before switching your gaze to the Right ORVM.';
+          } else if (s < t.s3) {
+            elDemoTipTitle.textContent = 'S-Track Trick 4: Switch to Right ORVM & Hold Right';
+            elDemoTipBody.textContent = 'Turn RIGHT smoothly and keep the inner poles in the green 0.3–0.5 m zone of your Right ORVM until the Exit Gate appears.';
+          } else {
+            elDemoTipTitle.textContent = 'Perfect Finish: Center Wheel Through Exit Gate!';
+            elDemoTipBody.textContent = 'Straighten to 0° and creep across the checkered finish line with 0 pole hits!';
+          }
+        }
+      }
+
+      function stepDemoAutopilot(dt) {
+        const c = state.car;
+        const t = state.track;
+        const cl = t.centerline;
+
+        // Find nearest centerline point
+        let bestIdx = 0, bestD2 = Infinity;
+        for (let i = 0; i < cl.length; i++) {
+          const dx = cl[i].x - c.rx;
+          const dz = cl[i].z - c.rz;
+          const d2 = dx * dx + dz * dz;
+          if (d2 < bestD2) { bestD2 = d2; bestIdx = i; }
+        }
+        const currPt = cl[bestIdx];
+        updateDemoTips(currPt);
+
+        // Determine travel direction along centerline s:
+        // Anantnag Stage 1: Forward (+s), Anantnag Stage 2: Reverse (-s), Standard S-Track: Reverse (+s)
+        const goingForward = t.isAnantnag && state.run.stage === 1;
+        const sDir = t.isAnantnag ? (goingForward ? 1 : -1) : 1;
+        const lookDist = goingForward ? 1.85 : 1.75;
+        const sTarget = Math.max(0, Math.min(t.sTotal, currPt.s + sDir * lookDist));
+
+        // Find centerline point nearest to sTarget
+        let tgtPt = cl[bestIdx];
+        let bestSdiff = Infinity;
+        for (let i = 0; i < cl.length; i++) {
+          const diff = Math.abs(cl[i].s - sTarget);
+          if (diff < bestSdiff) { bestSdiff = diff; tgtPt = cl[i]; }
+        }
+
+        // Apply inner-hug offset (0.44m toward inside of curve on tight Anantnag bends so outer front bumper clears cleanly!)
+        let tx = tgtPt.x;
+        let tz = tgtPt.z;
+        if (t.isAnantnag && tgtPt.cdir) {
+          const off = 0.44 * tgtPt.cdir;
+          tx += (-Math.sin(tgtPt.h)) * off;
+          tz += (Math.cos(tgtPt.h)) * off;
+        }
+
+        const dx = tx - c.rx;
+        const dz = tz - c.rz;
+        const cos = Math.cos(c.heading);
+        const sin = Math.sin(c.heading);
+        const lx = dx * cos + dz * sin;
+        const ly = dx * (-sin) + dz * cos;
+        const Ld = Math.max(0.5, Math.hypot(lx, ly));
+
+        const alpha = goingForward ? Math.atan2(ly, lx) : Math.atan2(ly, -lx);
+        const targetSteer = Math.max(-VEHICLE.maxSteerRad, Math.min(VEHICLE.maxSteerRad, Math.atan((VEHICLE.wheelbase * 2.0 * Math.sin(alpha)) / Ld)));
+
+        c.steerAngle += (targetSteer - c.steerAngle) * Math.min(1, dt * 10.0);
+        c.gear = goingForward ? 'F' : 'R';
+        c.velocity = goingForward ? 1.12 : -1.02;
+        c.braking = false;
+        c.creeping = true;
+        updateGearUI();
+        updateSteeringUI();
+      }
+
+      // =========================================================================
+      // 12. PHYSICS STEP & 3D CAMERA FOLLOW
+      // =========================================================================
+      function stepPhysics(dt) {
+        const c = state.car;
+
+        if (state.demoMode && !state.run.finished) {
+          stepDemoAutopilot(dt);
+        } else {
+        const steerRate = 0.55;
+        const userSteering = state.inputs.left || state.inputs.right || isDraggingWheel;
+        if (state.inputs.left) {
+          c.steerAngle = Math.max(-VEHICLE.maxSteerRad, c.steerAngle - steerRate * dt);
+          updateSteeringUI();
+        }
+        if (state.inputs.right) {
+          c.steerAngle = Math.min(VEHICLE.maxSteerRad, c.steerAngle + steerRate * dt);
+          updateSteeringUI();
+        }
+        // Realistic caster self-centering: slowly unwinds steering back to 0° when moving forward and wheel is released
+        if (!userSteering && c.velocity > 0.05 && Math.abs(c.steerAngle) > 0.0005) {
+          const speedRatio = Math.min(1, c.velocity / VEHICLE.maxCreepSpeed);
+          const returnStep = 0.32 * speedRatio * dt;
+          if (Math.abs(c.steerAngle) <= returnStep) {
+            c.steerAngle = 0;
+          } else {
+            c.steerAngle -= Math.sign(c.steerAngle) * returnStep;
+          }
+          updateSteeringUI();
+        }
+
+        if (state.inputs.up && c.gear !== 'F') { c.gear = 'F'; updateGearUI(); }
+        if (state.inputs.down && c.gear !== 'R') { c.gear = 'R'; updateGearUI(); }
+
+        const wantBrake = state.inputs.brake || state.inputs.pedalBrake;
+        const wantCreep = !wantBrake && (state.inputs.pedalCreep || state.inputs.up || state.inputs.down);
+        c.braking = wantBrake;
+        c.creeping = wantCreep;
+
+        const prevVel = c.velocity;
+        if (wantBrake) {
+          if (Math.abs(c.velocity) <= VEHICLE.brakeDecel * dt) c.velocity = 0;
+          else c.velocity -= Math.sign(c.velocity) * VEHICLE.brakeDecel * dt;
+        } else if (wantCreep) {
+          // Real Alto 800 half-clutch bite: progressive smooth takeoff, slightly gentler Reverse gear creep
+          const maxSpd = c.gear === 'F' ? VEHICLE.maxCreepSpeed : VEHICLE.maxCreepSpeed * 0.88;
+          const targetVel = (c.gear === 'F' ? 1 : -1) * maxSpd;
+          const speedFrac = Math.min(1, Math.abs(c.velocity) / Math.max(0.1, maxSpd));
+          const clutchAccel = VEHICLE.accel * (0.48 + 0.52 * speedFrac);
+          if (c.velocity < targetVel) c.velocity = Math.min(targetVel, c.velocity + clutchAccel * dt);
+          else c.velocity = Math.max(targetVel, c.velocity - clutchAccel * dt);
+        } else {
+          if (Math.abs(c.velocity) <= VEHICLE.coastDecel * dt) c.velocity = 0;
+          else c.velocity -= Math.sign(c.velocity) * VEHICLE.coastDecel * dt;
+        }
+
+        }
+
+        if (!state.run.started && Math.abs(c.velocity) > 0.05) state.run.started = true;
+        if (state.run.started && !state.run.finished) state.run.elapsed += dt;
+
+        // Rear-axle Ackermann bicycle model + realistic suspension pitch/roll & reverse mirror glance
+        if (Math.abs(c.velocity) > 0.0005) {
+          const v = c.velocity;
+          c.rx += v * Math.cos(c.heading) * dt;
+          c.rz += v * Math.sin(c.heading) * dt;
+          c.heading += (v / VEHICLE.wheelbase) * Math.tan(c.steerAngle) * dt;
+          c.wheelSpin += (v * dt) / 0.265;
+        }
+        const targetPitch = c.braking && Math.abs(c.velocity) > 0.06
+          ? (c.velocity > 0 ? -0.017 : 0.015)
+          : (c.creeping ? (c.gear === 'F' ? 0.008 : -0.009) : 0);
+        const targetRoll = Math.max(-0.016, Math.min(0.016, c.velocity * Math.tan(c.steerAngle) * 0.014));
+        const targetGlance = c.gear === 'R' ? (c.steerAngle / VEHICLE.maxSteerRad) * 0.42 : 0;
+        const suspLerp = Math.min(1, dt * 6.0);
+        c.pitch += (targetPitch - c.pitch) * suspLerp;
+        c.roll += (targetRoll - c.roll) * suspLerp;
+        c.glance += (targetGlance - c.glance) * Math.min(1, dt * 3.5);
+
+        checkCollisionsAndMirrors();
+        const nearestPt = getCarTrackProgress();
+        state.run.progress = Math.round((nearestPt.s / state.track.sTotal) * 100);
+        updateCoachPrompt(nearestPt);
+
+        // Finish / Stage transition check
+        const exitX = state.track.exitEnd.x;
+        const exitZ = state.track.exitEnd.z;
+        const halfLane = state.track.preset.laneWidth / 2;
+        if (state.track.isAnantnag) {
+          if (state.run.stage === 1) {
+            const distToRevBox = Math.hypot(c.rx - exitX, c.rz - (exitZ - 2.4));
+            if (distToRevBox < 2.2) {
+              state.run.stage = 2;
+              c.velocity = 0;
+              c.gear = 'R';
+              updateGearUI();
+              playPassSound();
+            }
+          } else if (state.run.stage === 2 && !state.run.finished && state.run.started) {
+            // Reversed all the way back across Start Gate (x~0, z>=0.4)
+            if (c.rz >= 0.4 && Math.abs(c.rx) < halfLane && nearestPt.s < 3.0) {
+              state.run.finished = true;
+              c.velocity = 0;
+              const passed = state.run.coneHits === 0;
+              if (passed) playPassSound(); else playConeHitSound();
+              showResultModal(passed, state.run.lastHitCorner);
+            }
+          }
+        } else {
+          if (!state.run.finished && state.run.started && c.rz >= exitZ - 0.45 && Math.abs(c.rx - exitX) < halfLane) {
+            state.run.finished = true;
+            c.velocity = 0;
+            const passed = state.run.coneHits === 0;
+            if (passed) playPassSound(); else playConeHitSound();
+            showResultModal(passed, state.run.lastHitCorner);
+          }
+        }
+
+        sync3DCar();
+        updateHudUI();
+      }
+
+      function sync3DCar() {
+        const c = state.car;
+        carGroup.position.set(c.rx, 0, c.rz);
+        carGroup.rotation.order = 'YXZ';
+        carGroup.rotation.y = -c.heading;
+        carGroup.rotation.x = c.roll || 0;
+        carGroup.rotation.z = c.pitch || 0;
+
+        // Front wheel steering rotation (Three.js +Y rotation turns left -> -steerAngle)
+        frontLeftPivot.rotation.y = -c.steerAngle;
+        frontRightPivot.rotation.y = -c.steerAngle;
+
+        wheelMeshes.forEach(function (w) {
+          w.rotation.z = -c.wheelSpin;
+        });
+
+        // Brake & Reverse lights
+        if (brakeLightMat) {
+          brakeLightMat.emissive.setHex(c.braking ? 0xff1e42 : 0x7f1d1d);
+          brakeLightMat.emissiveIntensity = c.braking ? 1.8 : 0.3;
+        }
+        if (reverseLightMat) {
+          reverseLightMat.emissiveIntensity = c.gear === 'R' ? 1.1 : 0.05;
+        }
+      }
+
+      const camTargetPos = new THREE.Vector3();
+      const camLookPos = new THREE.Vector3();
+      const camCurrentLook = new THREE.Vector3();
+      let mirrorDirtyFrames = 6;
+
+      function computeCameraGoals() {
+        const c = state.car;
+        const carCenterX = c.rx + Math.cos(c.heading) * 1.1;
+        const carCenterZ = c.rz + Math.sin(c.heading) * 1.1;
+
+        const fx = Math.cos(c.heading);
+        const fz = Math.sin(c.heading);
+        const rxVec = -fz; // Car's right unit vector (Indian RHD driver sits on right side!)
+        const rzVec = fx;
+        const cockpitEl = document.getElementById('cockpit-overlay');
+        if (cockpitEl) cockpitEl.classList.toggle('hidden', state.cameraMode !== 0);
+        carCabinGroup.visible = state.cameraMode >= 2;
+        carInteriorGroup.visible = false;
+
+        if (state.cameraMode === 0) {
+          // Mode 0: True Driver Cockpit POV — tall-boy Alto seat with visible bonnet corners, suspension feel, and gentle reverse mirror glance
+          const seatX = c.rx + fx * 1.02 + rxVec * 0.31;
+          const seatZ = c.rz + fz * 1.02 + rzVec * 0.31;
+          const pitchLift = (c.pitch || 0) * 1.4;
+          const glanceLat = c.glance || 0;
+          camTargetPos.set(seatX, 1.33 + pitchLift * 0.12, seatZ);
+          camLookPos.set(
+            seatX + fx * 8.8 + rxVec * glanceLat,
+            0.46 + pitchLift * 2.2,
+            seatZ + fz * 8.8 + rzVec * glanceLat
+          );
+        } else if (state.cameraMode === 1) {
+          // Mode 1: Bonnet / Hood Cam (wide, low forward view over the hood)
+          const hoodX = c.rx + fx * 1.85;
+          const hoodZ = c.rz + fz * 1.85;
+          camTargetPos.set(hoodX, 1.22, hoodZ);
+          camLookPos.set(hoodX + fx * 10.0, 0.5, hoodZ + fz * 10.0);
+        } else if (state.cameraMode === 2) {
+          // Mode 2: 3D Chase Perspective — always stays naturally behind the car so Left/Right steering never feels inverted in Reverse
+          const chaseBack = c.gear === 'R' ? 7.4 : 6.4;
+          const chaseH = c.gear === 'R' ? 5.6 : 5.2;
+          const lookFwd = c.gear === 'R' ? 1.2 : 3.2;
+          camTargetPos.set(carCenterX - fx * chaseBack, chaseH, carCenterZ - fz * chaseBack);
+          camLookPos.set(carCenterX + fx * lookFwd, 0.55, carCenterZ + fz * lookFwd);
+        } else if (state.cameraMode === 3) {
+          // Mode 3: Top-Down 3D Overhead Cam
+          camTargetPos.set(carCenterX, 16.0, carCenterZ + 1.4);
+          camLookPos.set(carCenterX, 0, carCenterZ + 0.6);
+        } else {
+          // Mode 4: Full Track Overview
+          const ctr = state.track.center;
+          const b = state.track.bounds;
+          const span = Math.max(b.maxX - b.minX, b.maxZ - b.minZ);
+          const camH = Math.max(30, span * 1.28);
+          camTargetPos.set(ctr.x, camH, ctr.z + span * 0.18);
+          camLookPos.set(ctr.x, 0, ctr.z);
+        }
+      }
+
+      function snapCamera() {
+        computeCameraGoals();
+        camera.position.copy(camTargetPos);
+        camCurrentLook.copy(camLookPos);
+        camera.lookAt(camCurrentLook);
+        mirrorDirtyFrames = 4;
+      }
+
+      function updateCamera(dt) {
+        computeCameraGoals();
+        if (state.cameraMode === 0) {
+          camera.position.copy(camTargetPos);
+          const lookSmooth = 1 - Math.exp(-18 * dt);
+          camCurrentLook.lerp(camLookPos, lookSmooth);
+        } else {
+          const posSmooth = 1 - Math.exp(-8.5 * dt);
+          const lookSmooth = 1 - Math.exp(-10.0 * dt);
+          camera.position.lerp(camTargetPos, posSmooth);
+          camCurrentLook.lerp(camLookPos, lookSmooth);
+        }
+        camera.lookAt(camCurrentLook);
+      }
+
+      // =========================================================================
+      // 13. ORVM SIDE-MIRROR MINI-CANVAS RENDERER
+      // =========================================================================
+      const mirrorDomCache = { left: {}, right: {} };
+
+      function updateMirrorHudOnly(side, distMeters, boxEl, gapEl, statusEl) {
+        let colorHex = '#10b981';
+        let boxClass = 'orvm-green';
+        let statusText = 'SAFE';
+        let statusCls = 'text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300';
+
+        if (distMeters < 0.14) {
+          colorHex = '#ef4444';
+          boxClass = 'orvm-red';
+          statusText = 'DANGER';
+          statusCls = 'text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-rose-500/25 text-rose-300';
+        } else if (distMeters < 0.3) {
+          colorHex = '#f59e0b';
+          boxClass = 'orvm-yellow';
+          statusText = 'CLOSE';
+          statusCls = 'text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-amber-500/25 text-amber-300';
+        } else if (distMeters <= 0.55) {
+          statusText = 'IDEAL';
+        }
+
+        const cache = mirrorDomCache[side];
+        if (cache.boxClass !== boxClass) {
+          cache.boxClass = boxClass;
+          const basePos = side === 'left'
+            ? ' fixed top-16 sm:top-[68px] left-2.5 sm:left-4 z-10 w-[124px] sm:w-[152px] rounded-2xl rounded-tr-md bg-slate-950/80 backdrop-blur-md border-2 p-1.5 pointer-events-none transition-colors shadow-xl'
+            : ' fixed top-16 sm:top-[68px] right-2.5 sm:right-4 z-10 w-[124px] sm:w-[152px] rounded-2xl rounded-tl-md bg-slate-950/80 backdrop-blur-md border-2 p-1.5 pointer-events-none transition-colors shadow-xl';
+          boxEl.className = boxClass + basePos;
+        }
+        if (cache.statusText !== statusText) {
+          cache.statusText = statusText;
+          statusEl.textContent = statusText;
+          statusEl.className = statusCls;
+        }
+        const nextGap = distMeters > 5.0 ? 'Clear' : (distMeters.toFixed(2) + 'm (' + (distMeters * 3.28084).toFixed(1) + 'ft)');
+        const nextCol = distMeters > 5.0 ? '#94a3b8' : colorHex;
+        if (cache.gapText !== nextGap) {
+          cache.gapText = nextGap;
+          gapEl.textContent = nextGap;
+        }
+        if (cache.gapCol !== nextCol) {
+          cache.gapCol = nextCol;
+          gapEl.style.color = nextCol;
+        }
+      }
+
+      function renderReal3DMirror(mCtx, side, cam, distMeters, boxEl, gapEl, statusEl) {
+        const c = state.car;
+        const fx = Math.cos(c.heading);
+        const fz = Math.sin(c.heading);
+        const rxVec = -fz; // Car right vector (+Z local)
+        const rzVec = fx;
+        const sideSign = side === 'left' ? -1 : 1;
+
+        // Position camera right at the physical Left / Right ORVM glass housing
+        const camX = c.rx + fx * 1.64 + rxVec * (sideSign * 0.85);
+        const camZ = c.rz + fz * 1.64 + rzVec * (sideSign * 0.85);
+        cam.position.set(camX, 0.98, camZ);
+
+        // Aim naturally along the Alto rear door/fender (~18% inner anchor) & rear wheel + cones + horizon
+        const lookX = camX - fx * 5.5 + rxVec * (sideSign * 0.62);
+        const lookZ = camZ - fz * 5.5 + rzVec * (sideSign * 0.62);
+        cam.lookAt(lookX, 0.38, lookZ);
+
+        // Render directly into top-left GPU scissor tile and GPU-copy (zero readPixels stall!)
+        const dpr = renderer.getPixelRatio();
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const tileW = Math.min(MIRROR_W, Math.max(64, vw));
+        const tileH = Math.min(MIRROR_H, Math.max(40, vh));
+
+        const prevCabinVis = carCabinGroup.visible;
+        carCabinGroup.visible = true;
+
+        renderer.setScissorTest(true);
+        renderer.setViewport(0, vh - tileH, tileW, tileH);
+        renderer.setScissor(0, vh - tileH, tileW, tileH);
+        renderer.render(scene, cam);
+
+        carCabinGroup.visible = prevCabinVis;
+
+        // Hardware-accelerated horizontal mirror flip via canvas 2D transform
+        mCtx.save();
+        mCtx.translate(MIRROR_W, 0);
+        mCtx.scale(-1, 1);
+        mCtx.drawImage(
+          renderer.domElement,
+          0, 0, Math.round(tileW * dpr), Math.round(tileH * dpr),
+          0, 0, MIRROR_W, MIRROR_H
+        );
+        mCtx.restore();
+
+        // Subtle convex automotive mirror glass sheen & rear-bumper reference line
+        const grad = mCtx.createLinearGradient(0, 0, MIRROR_W, MIRROR_H);
+        grad.addColorStop(0, 'rgba(255, 255, 255, 0.14)');
+        grad.addColorStop(0.32, 'rgba(255, 255, 255, 0.0)');
+        grad.addColorStop(1, 'rgba(15, 23, 42, 0.15)');
+        mCtx.fillStyle = grad;
+        mCtx.fillRect(0, 0, MIRROR_W, MIRROR_H);
+
+        mCtx.strokeStyle = 'rgba(255, 255, 255, 0.30)';
+        mCtx.lineWidth = 1;
+        mCtx.setLineDash([5, 5]);
+        mCtx.beginPath();
+        mCtx.moveTo(8, MIRROR_H * 0.72);
+        mCtx.lineTo(MIRROR_W - 8, MIRROR_H * 0.72);
+        mCtx.stroke();
+        mCtx.setLineDash([]);
+
+        updateMirrorHudOnly(side, distMeters, boxEl, gapEl, statusEl);
+      }
+
+      const elIrvmCanvas = document.getElementById('irvm-center-canvas');
+      const ctxIrvm = elIrvmCanvas ? elIrvmCanvas.getContext('2d') : null;
+
+      function renderCenterIRVM() {
+        if (!ctxIrvm || state.cameraMode !== 0) return;
+        const c = state.car;
+        const fx = Math.cos(c.heading);
+        const fz = Math.sin(c.heading);
+
+        // Mounted at top-center windshield looking directly backward through rear window
+        const camX = c.rx - fx * 0.45;
+        const camZ = c.rz - fz * 0.45;
+        centerMirrorCam.position.set(camX, 1.28, camZ);
+        centerMirrorCam.lookAt(camX - fx * 10.0, 0.55, camZ - fz * 10.0);
+
+        const dpr = renderer.getPixelRatio();
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const tileW = Math.min(IRVM_W, Math.max(64, vw));
+        const tileH = Math.min(IRVM_H, Math.max(32, vh));
+
+        const prevCabin = carCabinGroup.visible;
+        const prevInt = carInteriorGroup.visible;
+        carCabinGroup.visible = false;
+        carInteriorGroup.visible = false;
+
+        renderer.setScissorTest(true);
+        renderer.setViewport(0, vh - tileH, tileW, tileH);
+        renderer.setScissor(0, vh - tileH, tileW, tileH);
+        renderer.render(scene, centerMirrorCam);
+
+        carCabinGroup.visible = prevCabin;
+        carInteriorGroup.visible = prevInt;
+
+        ctxIrvm.save();
+        ctxIrvm.translate(IRVM_W, 0);
+        ctxIrvm.scale(-1, 1);
+        ctxIrvm.drawImage(
+          renderer.domElement,
+          0, 0, Math.round(tileW * dpr), Math.round(tileH * dpr),
+          0, 0, IRVM_W, IRVM_H
+        );
+        ctxIrvm.restore();
+      }
+
+      // =========================================================================
+      // 14. UI UPDATES & CONTROLS
+      // =========================================================================
+      function formatTime(sec) {
+        const mins = Math.floor(sec / 60);
+        const rem = sec % 60;
+        return (mins < 10 ? '0' : '') + mins + ':' + (rem < 10 ? '0' : '') + rem.toFixed(1);
+      }
+
+      function updateHudUI() {
+        elHudTimer.textContent = formatTime(state.run.elapsed);
+        elHudHits.textContent = String(state.run.coneHits);
+        elHudHits.className = state.run.coneHits === 0
+          ? 'font-mono-num text-xs font-bold text-emerald-400'
+          : 'font-mono-num text-xs font-bold text-rose-400';
+        elHudSpeed.textContent = (Math.abs(state.car.velocity) * 3.6).toFixed(1);
+        if (elHudProgress) elHudProgress.textContent = state.run.progress + '%';
+      }
+
+      function updateSteeringUI() {
+        const deg = Math.round((state.car.steerAngle * 180) / Math.PI);
+        const wheelDeg = (state.car.steerAngle / VEHICLE.maxSteerRad) * 540;
+        elSteerSvg.style.transform = 'rotate(' + wheelDeg.toFixed(1) + 'deg)';
+        if (deg === 0) {
+          elSteerReadout.textContent = '0° CENTER';
+          elSteerReadout.className = 'font-mono-num text-[11px] font-bold text-sky-300 min-w-[68px] text-center';
+        } else if (deg < 0) {
+          elSteerReadout.textContent = Math.abs(deg) + '° LEFT';
+          elSteerReadout.className = 'font-mono-num text-[11px] font-bold text-orange-300 min-w-[68px] text-center';
+        } else {
+          elSteerReadout.textContent = deg + '° RIGHT';
+          elSteerReadout.className = 'font-mono-num text-[11px] font-bold text-emerald-300 min-w-[68px] text-center';
+        }
+      }
+
+      function updateGearUI() {
+        const isR = state.car.gear === 'R';
+        elGearKnob.style.transform = isR ? 'translate(-50%, 66px)' : 'translate(-50%, 0px)';
+        elGearKnob.className = isR
+          ? 'gear-knob absolute left-1/2 -translate-x-1/2 top-2 w-12 h-11 sm:w-14 sm:h-12 rounded-xl bg-gradient-to-b from-rose-200 via-rose-400 to-rose-600 border-2 border-white shadow-2xl flex items-center justify-center'
+          : 'gear-knob absolute left-1/2 -translate-x-1/2 top-2 w-12 h-11 sm:w-14 sm:h-12 rounded-xl bg-gradient-to-b from-emerald-200 via-emerald-400 to-emerald-600 border-2 border-white shadow-2xl flex items-center justify-center';
+        elGearKnobText.textContent = isR ? 'R' : 'D';
+        elGearKnobText.className = 'text-base sm:text-lg font-black text-slate-950';
+        elGearCaption.textContent = isR ? 'Reverse' : 'Drive';
+        elGearCaption.className = isR
+          ? 'text-[10px] font-extrabold uppercase tracking-wider bg-slate-950/85 text-rose-400 px-2 py-0.5 rounded-full border border-white/15'
+          : 'text-[10px] font-extrabold uppercase tracking-wider bg-slate-950/85 text-emerald-400 px-2 py-0.5 rounded-full border border-white/15';
+        elCreepLabel.textContent = isR ? 'Creep (R)' : 'Creep (D)';
+      }
+
+      function showResultModal(passed, cornerName) {
+        elModal.classList.remove('hidden');
+        elModalSubtitle.textContent = PRESETS[state.presetId].name;
+        elModalTime.textContent = formatTime(state.run.elapsed);
+        elModalHits.textContent = String(state.run.coneHits);
+        elModalHits.className = state.run.coneHits === 0
+          ? 'font-mono-num text-sm font-bold text-emerald-400 mt-0.5'
+          : 'font-mono-num text-sm font-bold text-rose-400 mt-0.5';
+        elModalMode.textContent = state.coachMode ? 'Coach' : 'Exam';
+
+        if (passed) {
+          elModalIconWrap.className = 'w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 bg-emerald-500/20 border border-emerald-500/50 text-emerald-400';
+          elModalIconWrap.innerHTML = '<svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+          if (state.demoMode) {
+            state.demoMode = false;
+            elDemoTipCard.classList.add('hidden');
+            elCoachBanner.classList.remove('hidden');
+            elDemoBtnLabel.textContent = 'Watch Demo';
+            elBtnWatchDemo.className = 'px-2 py-1 rounded-lg bg-violet-500/25 hover:bg-violet-500/40 border border-violet-400/60 text-[11px] font-bold text-violet-200 transition flex items-center gap-1';
+            elModalTitle.textContent = 'Perfect Demo Complete!';
+            elModalMessage.textContent = 'That was a 0-hit perfect pass! Remember the key tricks: half-clutch creep (~4 km/h), hug the inner curve slightly (~0.35 m in the inner ORVM), and straighten early at inflection points. Ready to try it yourself?';
+            elBtnModalDemo.textContent = '▶ Replay Perfect Demo';
+            elBtnModalContinue.classList.add('hidden');
+          } else {
+            elModalTitle.textContent = 'PASSED! Clean S-Track Reverse';
+            elModalMessage.textContent = 'Great control! You cleared the entire track with 0 pole hits. Try Exam Mode or Extra-Tight (3.5m) for an even tougher challenge.';
+            elBtnModalDemo.textContent = '▶ Watch Perfect Pass Demo (Tips & Tricks)';
+            elBtnModalContinue.classList.add('hidden');
+          }
+        } else {
+          elModalIconWrap.className = 'w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 bg-rose-500/20 border border-rose-500/50 text-rose-400';
+          elModalIconWrap.innerHTML = '<svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+          elModalTitle.textContent = 'FAILED — Pole Hit!';
+          elModalMessage.textContent = (cornerName ? ('Your ' + cornerName + ' touched a pole. ') : 'Your car touched a pole. ') + 'Watch your outer front swing-out when reversing sharply, and keep a 0.3–0.5m green gap in the inner ORVM.';
+          elBtnModalContinue.classList.remove('hidden');
+        }
+      }
+
+      function hideModal() { elModal.classList.add('hidden'); }
+
+      // Steering wheel pointer drag
+      let isDraggingWheel = false;
+      let lastPointerAngle = 0;
+      function getPointerAngle(e) {
+        const rect = elSteerArea.getBoundingClientRect();
+        return Math.atan2(e.clientY - (rect.top + rect.height / 2), e.clientX - (rect.left + rect.width / 2));
+      }
+      elSteerArea.addEventListener('pointerdown', function (e) {
+        ensureAudio();
+        isDraggingWheel = true;
+        lastPointerAngle = getPointerAngle(e);
+        elSteerArea.setPointerCapture(e.pointerId);
+      });
+      elSteerArea.addEventListener('pointermove', function (e) {
+        if (!isDraggingWheel) return;
+        const curr = getPointerAngle(e);
+        let delta = curr - lastPointerAngle;
+        if (delta > Math.PI) delta -= Math.PI * 2;
+        if (delta < -Math.PI) delta += Math.PI * 2;
+        lastPointerAngle = curr;
+        const sens = VEHICLE.maxSteerRad / (Math.PI * 3.0);
+        state.car.steerAngle = Math.max(-VEHICLE.maxSteerRad, Math.min(VEHICLE.maxSteerRad, state.car.steerAngle + delta * sens));
+        updateSteeringUI();
+      });
+      function endWheelDrag(e) {
+        if (!isDraggingWheel) return;
+        isDraggingWheel = false;
+        try { elSteerArea.releasePointerCapture(e.pointerId); } catch (err) {}
+      }
+      elSteerArea.addEventListener('pointerup', endWheelDrag);
+      elSteerArea.addEventListener('pointercancel', endWheelDrag);
+
+      // Hold pedals
+      function bindHold(el, key) {
+        function down(e) {
+          e.preventDefault();
+          ensureAudio();
+          state.inputs[key] = true;
+          el.classList.add('active-pedal');
+        }
+        function up() {
+          state.inputs[key] = false;
+          el.classList.remove('active-pedal');
+        }
+        el.addEventListener('pointerdown', down);
+        el.addEventListener('pointerup', up);
+        el.addEventListener('pointerleave', up);
+        el.addEventListener('pointercancel', up);
+      }
+      bindHold(elBtnCreep, 'pedalCreep');
+      bindHold(elBtnBrake, 'pedalBrake');
+
+      elBtnGearShifter.addEventListener('click', function () {
+        playClickSound();
+        state.car.gear = state.car.gear === 'R' ? 'F' : 'R';
+        updateGearUI();
+      });
+
+      elBtnCenterWheel.addEventListener('click', function () {
+        playClickSound();
+        state.car.steerAngle = 0;
+        updateSteeringUI();
+      });
+
+      elBtnCamera.addEventListener('click', function () {
+        playClickSound();
+        state.cameraMode = (state.cameraMode + 1) % CAMERA_MODES.length;
+        elCameraLabel.textContent = CAMERA_MODES[state.cameraMode];
+        snapCamera();
+      });
+
+      elCoachToggle.addEventListener('click', function () {
+        playClickSound();
+        state.coachMode = !state.coachMode;
+        coachGroup.visible = state.coachMode;
+        if (state.coachMode) {
+          elCoachToggle.className = 'px-2.5 py-1 rounded-lg border text-[11px] font-bold transition bg-emerald-500/20 border-emerald-400/50 text-emerald-200 flex items-center gap-1.5';
+          elCoachDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse';
+          elCoachLabel.textContent = 'Coach';
+        } else {
+          elCoachToggle.className = 'px-2.5 py-1 rounded-lg border text-[11px] font-bold transition bg-rose-500/20 border-rose-400/50 text-rose-200 flex items-center gap-1.5';
+          elCoachDot.className = 'w-1.5 h-1.5 rounded-full bg-rose-400';
+          elCoachLabel.textContent = 'Exam';
+        }
+      });
+
+      elBtnReset.addEventListener('click', function () { playClickSound(); if (state.demoMode) stopPerfectDemo(false); resetCar(false); });
+      elBtnJumpReverse.addEventListener('click', function () { playClickSound(); resetCar(true); });
+      elBtnModalRetry.addEventListener('click', function () { playClickSound(); resetCar(); });
+      elBtnModalContinue.addEventListener('click', function () { playClickSound(); hideModal(); });
+      elBtnModalDemo.addEventListener('click', function () { playClickSound(); startPerfectDemo(); });
+      elBtnStopDemo.addEventListener('click', function () { playClickSound(); stopPerfectDemo(true); });
+      elBtnWatchDemo.addEventListener('click', function () {
+        playClickSound();
+        if (state.demoMode) stopPerfectDemo(true);
+        else startPerfectDemo();
+      });
+
+      elBtnMute.addEventListener('click', function () {
+        isMuted = !isMuted;
+        elIconSoundOn.classList.toggle('hidden', isMuted);
+        elIconSoundOff.classList.toggle('hidden', !isMuted);
+      });
+
+      document.querySelectorAll('.preset-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          playClickSound();
+          if (state.demoMode) stopPerfectDemo(false);
+          loadPreset(btn.getAttribute('data-preset'));
+        });
+      });
+
+      // Keyboard controls
+      window.addEventListener('keydown', function (e) {
+        if (!elSetupModal.classList.contains('hidden')) return;
+        const k = e.key.toLowerCase();
+        if (['arrowleft', 'arrowright', 'arrowup', 'arrowdown', ' '].indexOf(k) !== -1) {
+          e.preventDefault();
+          ensureAudio();
+        }
+        if (k === 'arrowleft' || k === 'a') state.inputs.left = true;
+        if (k === 'arrowright' || k === 'd') state.inputs.right = true;
+        if (k === 'arrowup' || k === 'w') state.inputs.up = true;
+        if (k === 'arrowdown' || k === 's') state.inputs.down = true;
+        if (k === ' ') { state.inputs.brake = true; elBtnBrake.classList.add('active-pedal'); }
+        if (k === 'c') { state.car.steerAngle = 0; updateSteeringUI(); playClickSound(); }
+        if (k === 'f') { state.car.gear = 'F'; updateGearUI(); playClickSound(); }
+        if (k === 'r') { state.car.gear = 'R'; updateGearUI(); playClickSound(); }
+        if (k === 'v') { state.cameraMode = (state.cameraMode + 1) % CAMERA_MODES.length; elCameraLabel.textContent = CAMERA_MODES[state.cameraMode]; snapCamera(); playClickSound(); }
+      });
+
+      window.addEventListener('keyup', function (e) {
+        const k = e.key.toLowerCase();
+        if (k === 'arrowleft' || k === 'a') state.inputs.left = false;
+        if (k === 'arrowright' || k === 'd') state.inputs.right = false;
+        if (k === 'arrowup' || k === 'w') state.inputs.up = false;
+        if (k === 'arrowdown' || k === 's') state.inputs.down = false;
+        if (k === ' ') { state.inputs.brake = false; elBtnBrake.classList.remove('active-pedal'); }
+      });
+
+      // =========================================================================
+      // 15. PRACTICE GROUND SETUP MODAL & CALCULATOR
+      // =========================================================================
+      elBtnOpenSetup.addEventListener('click', function () {
+        playClickSound();
+        elSetupModal.classList.remove('hidden');
+      });
+      elBtnCloseSetup.addEventListener('click', function () {
+        playClickSound();
+        elSetupModal.classList.add('hidden');
+      });
+
+      function renderSetupCalculator(widthFt) {
+        const widthM = (widthFt * 0.3048).toFixed(1);
+        const innerFt = 16.4;
+        const outerFt = (innerFt + widthFt).toFixed(1);
+        const centerFt = (innerFt + widthFt / 2).toFixed(1);
+        const gateFt = widthFt >= 15 ? 13.1 : 14.8;
+        const spacingFt = widthFt >= 15 ? 6.5 : 5.9;
+        const bottles = widthFt >= 15 ? 18 : (widthFt >= 13.5 ? 18 : 20);
+        const groundW = Math.ceil(widthFt + 35);
+        const groundL = 82;
+
+        document.getElementById('calc-lane-width').textContent = widthFt.toFixed(1) + ' ft (' + widthM + ' m)';
+        document.getElementById('calc-radii').textContent = innerFt.toFixed(1) + ' / ' + outerFt + ' ft';
+        document.getElementById('calc-bottles').textContent = bottles + ' bottles';
+        document.getElementById('calc-ground').textContent = groundW + ' × ' + groundL + ' ft';
+        document.getElementById('calc-preset-tag').textContent = widthFt === 15 ? 'RTO Kashmir Spec' : (widthFt === 12.5 ? 'MoRTH / ADTT Spec' : 'Balanced 13.5 ft');
+        document.getElementById('svg-width-label').textContent = widthFt.toFixed(1) + ' ft';
+        document.getElementById('svg-spacing-val').textContent = '~' + spacingFt.toFixed(1) + ' ft';
+
+        document.querySelectorAll('.setup-width-btn').forEach(function (btn) {
+          const active = Math.abs(parseFloat(btn.getAttribute('data-setup-width')) - widthFt) < 0.05;
+          btn.className = active
+            ? 'setup-width-btn px-3 py-1.5 rounded-lg text-xs font-bold transition bg-orange-500 text-white shadow'
+            : 'setup-width-btn px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-300 hover:text-white';
+        });
+
+        const steps = [
+          '<strong>Prepare ' + bottles + ' Weighted Bottles:</strong> Fill 1L/2L plastic bottles halfway with sand or water, tape a 3.5–4 ft stick inside each bottle, and tie a bright ribbon at the top for mirror visibility.',
+          '<strong>Mark Entry Gate:</strong> On flat open ground (at least <strong>' + groundW + ' × ' + groundL + ' ft</strong>), mark a straight <strong>' + gateFt.toFixed(1) + ' ft</strong> Entry Gate with width <strong>' + widthFt.toFixed(1) + ' ft</strong>.',
+          '<strong>Trace Curve 1 (Left):</strong> Measure <strong>' + innerFt.toFixed(1) + ' ft</strong> left from the entry-gate inner bottle to set a center peg. Swing a <strong>' + innerFt.toFixed(1) + ' ft</strong> inner arc and <strong>' + outerFt + ' ft</strong> outer arc (~67°).',
+          '<strong>Flip at Inflection Point:</strong> Move the center peg <strong>' + centerFt + ' ft</strong> across the centerline to the right side and swing the matching reverse arcs.',
+          '<strong>Place Bottles &amp; Exit Gate:</strong> Space bottles every <strong>' + spacingFt.toFixed(1) + ' ft</strong> along both arcs, then finish with a straight <strong>' + gateFt.toFixed(1) + ' ft</strong> Exit Gate.'
+        ];
+        document.getElementById('setup-steps-list').innerHTML = steps.map(function (html, i) {
+          return '<li class="flex items-start gap-2 bg-slate-950/75 border border-slate-800 rounded-xl p-2.5">' +
+            '<span class="w-5 h-5 rounded-full bg-orange-500/20 text-orange-400 font-bold text-[11px] flex items-center justify-center shrink-0 mt-0.5">' + (i + 1) + '</span>' +
+            '<span class="leading-relaxed">' + html + '</span></li>';
+        }).join('');
+      }
+
+      document.querySelectorAll('.setup-width-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          playClickSound();
+          renderSetupCalculator(parseFloat(btn.getAttribute('data-setup-width')));
+        });
+      });
+
+      // =========================================================================
+      // 16. RESIZE & MAIN LOOP
+      // =========================================================================
+      window.addEventListener('resize', function () {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      let lastTime = 0;
+      let rafId = null;
+      let frameCount = 0;
+      let mirrorSlot = 0;
+
+      function animate(ts) {
+        if (!lastTime) lastTime = ts;
+        const dt = Math.min(0.033, Math.max(0.001, (ts - lastTime) / 1000));
+        lastTime = ts;
+        frameCount++;
+
+        if (state.track) {
+          // Smooth sub-stepped physics so car & steering motion stay silky even under frame jitter
+          if (dt > 0.02) {
+            stepPhysics(dt * 0.5);
+            stepPhysics(dt * 0.5);
+          } else {
+            stepPhysics(dt);
+          }
+          updateCamera(dt);
+
+          // 1. Render all 3D mirrors at full 60 FPS via zero-stall GPU scissor + drawImage (reusing shadow map!)
+          renderer.shadowMap.needsUpdate = false;
+          renderReal3DMirror(ctxLeftMirror, 'left', leftMirrorCam, state.orvm.leftDist, elOrvmLeftBox, elOrvmLeftGap, elOrvmLeftStatus);
+          renderReal3DMirror(ctxRightMirror, 'right', rightMirrorCam, state.orvm.rightDist, elOrvmRightBox, elOrvmRightGap, elOrvmRightStatus);
+          if (state.cameraMode === 0) renderCenterIRVM();
+
+          // 2. Restore full viewport & render main 3D scene at locked 60 FPS (updating shadows every 2nd frame)
+          renderer.setScissorTest(false);
+          renderer.setViewport(0, 0, window.innerWidth, window.innerHeight);
+          renderer.shadowMap.needsUpdate = (frameCount % 2 === 0) || mirrorDirtyFrames > 0;
+          if (mirrorDirtyFrames > 0) mirrorDirtyFrames--;
+          renderer.render(scene, camera);
+
+          if (state.cameraMode === 0 && (frameCount % 2 === 0)) {
+            updateNaturalAltoDash();
+          }
+        }
+
+        rafId = requestAnimationFrame(animate);
+      }
+
+      window.onload = function () {
+        if (rafId) cancelAnimationFrame(rafId);
+        loadPreset('anantnag');
+        renderSetupCalculator(15);
+        rafId = requestAnimationFrame(animate);
+      };
+    })();
+  </script>
+</body>
+</html>

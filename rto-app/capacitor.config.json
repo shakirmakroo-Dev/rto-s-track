@@ -1,0 +1,6 @@
+{
+  "appId": "com.shakir.rtokashmir",
+  "appName": "RTO Kashmir S-Track",
+  "webDir": "www",
+  "android": { "allowMixedContent": false }
+}
